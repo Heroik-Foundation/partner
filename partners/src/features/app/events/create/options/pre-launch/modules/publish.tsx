@@ -26,9 +26,14 @@ export const Publish = () => {
     longitude,
     latitude,
     meetingLink,
+    eventType,
     isOnlineEvent,
     isRefundable,
+    absorbFees,
     promoCode,
+    headliners,
+    products,
+    foodMenu,
   } = formState;
 
   const resolvedPhoto = useMemo(() => {
@@ -44,9 +49,86 @@ export const Publish = () => {
     return photo;
   }, [photo]);
 
-  const locationData = isOnlineEvent
-    ? { meetingLink }
-    : { address, latitude, longitude };
+  const resolvedHeadliners = useMemo(() => {
+    if (!headliners || headliners.length === 0) return undefined;
+    const valid = headliners.filter((h) => h.name?.trim());
+    if (valid.length === 0) return undefined;
+    return valid.map((h, i) => {
+      let img = h.image;
+      if (img && typeof img === "string" && isDataUrl(img)) {
+        try {
+          img = dataUrlToFile(img, `headliner-${i}.png`);
+        } catch (err) {
+          console.error("Failed to convert headliner data URL to file:", err);
+        }
+      }
+      return {
+        name: h.name.trim(),
+        ...(h.description?.trim() ? { description: h.description.trim() } : {}),
+        ...(img ? { image: img } : {}),
+      };
+    });
+  }, [headliners]);
+
+  const resolvedProducts = useMemo(() => {
+    if (!products || products.length === 0) return undefined;
+    const valid = products.filter((p) => p.title?.trim() && Number(p.price) > 0);
+    if (valid.length === 0) return undefined;
+    return valid.map((p, i) => {
+      let img = p.image;
+      if (img && typeof img === "string" && isDataUrl(img)) {
+        try {
+          img = dataUrlToFile(img, `product-${i}.png`);
+        } catch (err) {
+          console.error("Failed to convert product data URL to file:", err);
+        }
+      }
+      return {
+        title: p.title.trim(),
+        price: Number(p.price),
+        ...(p.description?.trim() ? { description: p.description.trim() } : {}),
+        ...(img ? { image: img } : {}),
+      };
+    });
+  }, [products]);
+
+  const resolvedFoodMenu = useMemo(() => {
+    if (!foodMenu?.enabled || !foodMenu.categories?.length) return undefined;
+    const validCats = foodMenu.categories
+      .filter((c) => c.title?.trim() && c.options?.length > 0)
+      .map((c) => ({
+        title: c.title.trim(),
+        options: c.options
+          .filter((o) => o.name?.trim())
+          .map((o) => ({ name: o.name.trim() })),
+      }))
+      .filter((c) => c.options.length > 0);
+
+    if (validCats.length === 0) return undefined;
+    return {
+      enabled: true,
+      categories: validCats,
+    };
+  }, [foodMenu]);
+
+  const resolvedEventType =
+    eventType || (isOnlineEvent ? "online" : "in-person");
+
+  const locationData =
+    resolvedEventType === "hybrid"
+      ? {
+          address: address || "",
+          latitude: latitude ?? 0,
+          longitude: longitude ?? 0,
+          meetingLink: meetingLink || "",
+        }
+      : resolvedEventType === "online"
+        ? { meetingLink: meetingLink || "" }
+        : {
+            address: address || "",
+            latitude: latitude ?? 0,
+            longitude: longitude ?? 0,
+          };
 
   const validCharities = (fundRaiser?.recipientCharities || []).filter(
     (org) => typeof org === "string" && org.trim().length > 0,
@@ -59,6 +141,8 @@ export const Publish = () => {
     subcategory: subCategory?.id,
     privacy: "public",
     isRefundable: Boolean(isRefundable),
+    absorbFees: Boolean(absorbFees),
+    eventType: resolvedEventType,
     ...(resolvedPhoto ? { photo: resolvedPhoto as string | File } : {}),
     ...locationData,
     endTime: convertDateTimeInputToISOString(startDate, startTime),
@@ -95,6 +179,15 @@ export const Publish = () => {
       fundRaiser: {
         recipientCharities: validCharities,
       },
+    }),
+    ...(resolvedHeadliners && resolvedHeadliners.length > 0 && {
+      headliners: resolvedHeadliners,
+    }),
+    ...(resolvedProducts && resolvedProducts.length > 0 && {
+      products: resolvedProducts,
+    }),
+    ...(resolvedFoodMenu && {
+      foodMenu: resolvedFoodMenu,
     }),
   });
 

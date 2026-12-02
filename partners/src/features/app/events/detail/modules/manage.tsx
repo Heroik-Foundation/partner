@@ -1,7 +1,6 @@
-import { cn } from "@/lib/utils";
-import { Button, buttonVariants } from "@/modules/ui/button";
+import { Button } from "@/modules/ui/button";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Edit, Copy, Trash } from "lucide-react";
+import { SquarePen, Copy, Trash2 } from "lucide-react";
 import { getDateStatePrecise, isAtLeast7DaysAhead } from "@/helpers/time";
 import { useEventFormStore } from "@/features/app/global/hooks/logic";
 import { Event } from "@/features/app/global/types";
@@ -21,7 +20,7 @@ export const Manage = ({
   event: Event;
 }) => {
   const { canEditEvent, canDeleteEvent, canCreateEvent } = usePermissions();
-  const issueRefund = isAtLeast7DaysAhead(event.endTime);
+  const issueRefund = event.endTime ? isAtLeast7DaysAhead(event.endTime) : false;
   const { mutate, isPending, isSuccess, isError } =
     useEventTerminationByIDMutation({
       id,
@@ -31,7 +30,10 @@ export const Manage = ({
   const { setSelectedCurrency, getSymbolByValue } = useCurrencyStore();
   const { setFormState } = useEventFormStore();
   const navigate = useNavigate();
-  const dateState = getDateStatePrecise(event.endTime, event.eventEndDate);
+  const dateState = getDateStatePrecise(
+    event.endTime || "",
+    event.eventEndDate || event.endTime || "",
+  );
 
   const handleEventDuplication = () => {
     const startTime = safeGetTimeFromISO(event.endTime);
@@ -58,20 +60,22 @@ export const Manage = ({
     const locationDetails: any = event.meetingLink
       ? { meetingLink: event.meetingLink }
       : {
-          address: event.address,
-          longitude,
-          latitude,
-        };
+        address: event.address,
+        longitude,
+        latitude,
+      };
 
     setFormState({
       name: event.name,
       ...locationDetails,
       isOnlineEvent,
-      category: {
-        id: event.category._id,
-        image: event.category.image,
-        name: event.category.name,
-      },
+      ...(event.category && {
+        category: {
+          id: event.category._id,
+          image: event.category.image,
+          name: event.category.name,
+        },
+      }),
       absorbFees: event.absorbFees,
       description: event.description,
       endDate,
@@ -82,10 +86,10 @@ export const Manage = ({
       eventId: event._id,
       privacy: event.privacy,
       currentTicketIndex: 1,
-      ...(event.ticketing && {
+      ...(Array.isArray(event.ticketing) && {
         ticketing: event.ticketing.map((ticket) => ({
           ...ticket,
-          ticketPrice: Math.abs(Number(ticket.ticketPrice / 100)),
+          ticketPrice: Math.abs(Number((ticket.ticketPrice || 0) / 100)),
           salesStartDate: safeExtractDate(ticket.salesStartDate),
           salesEndDate: safeExtractDate(ticket.salesEndDate),
         })),
@@ -93,18 +97,18 @@ export const Manage = ({
       ...(event.eventPledge &&
         event.eventPledge.organizations &&
         event.eventPledge.minimumPledge && {
-          fundRaiser: {
-            fundRaisingGoal: Math.abs(
-              Number(event.eventPledge.minimumPledge / 100),
-            ),
-            organizations: event.eventPledge.organizations.map(
-              (organization) => ({
-                name: organization.name,
-                id: organization._id,
-              }),
-            ),
-          },
-        }),
+        fundRaiser: {
+          fundRaisingGoal: Math.abs(
+            Number(event.eventPledge.minimumPledge / 100),
+          ),
+          organizations: event.eventPledge.organizations.map(
+            (organization) => ({
+              name: organization.name,
+              id: organization._id,
+            }),
+          ),
+        },
+      }),
       ...(event.recurrence && {
         recurrence: event.recurrence as any,
       }),
@@ -115,7 +119,8 @@ export const Manage = ({
     });
   };
 
-  const showEdit = canEditEvent && (dateState === "present" || dateState === "upcoming");
+  const showEdit =
+    canEditEvent && (dateState === "present" || dateState === "upcoming");
   const showDelete = canDeleteEvent && dateState === "upcoming";
   const showDuplicate = canCreateEvent && dateState === "past";
 
@@ -124,31 +129,28 @@ export const Manage = ({
   }
 
   return (
-    <div className="space-y-2.5 sm:space-y-0 flex flex-col sm:flex-row items-center sm:space-x-2.5">
+    <div className="flex flex-col space-y-3 w-full pt-2">
       {showEdit && (
         <Link
-          to={"/app/events/$id/edit"}
-          className={cn(
-            buttonVariants({
-              size: "lg",
-              className: "w-full",
-            }),
-          )}
-          params={{
-            id,
-          }}
+          to="/app/events/$id/edit"
+          params={{ id }}
+          className="w-full py-3 rounded-2xl bg-primary text-white font-bold text-sm inline-flex items-center justify-center gap-2 shadow-sm hover:bg-primary/95 active:scale-[0.99] transition-all"
         >
-          <Edit size="16" />
-          <span className="mt-0.5">Edit Event</span>
+          <SquarePen size={17} />
+          <span>Edit Event</span>
         </Link>
       )}
 
       {showDelete && (
         <ActionDrawer
           trigger={
-            <Button size="lg" variant="destructive" className="w-full">
-              <Trash size="16" />
-              <span className="mt-0.5">Delete Event</span>
+            <Button
+              size="lg"
+              variant="destructive"
+              className="w-full py-3 rounded-2xl bg-[#D94646] hover:bg-[#c53b3b] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm"
+            >
+              <Trash2 size={17} />
+              <span>Delete Event</span>
             </Button>
           }
           callback={{
@@ -158,7 +160,7 @@ export const Manage = ({
             title: "Proceed",
           }}
           extraSteps={[
-            <div className="px-5 space-y-5">
+            <div key="delete-step" className="px-5 space-y-5">
               <div className="text-primary text-sm font-bold flex flex-col items-start">
                 <span>Event Name: {event.name}</span>
                 <span>
@@ -201,11 +203,12 @@ export const Manage = ({
       {showDuplicate && (
         <Button
           onClick={handleEventDuplication}
-          className="w-full"
-          size={"lg"}
-          variant={"secondary"}
+          className="w-full h-13 rounded-2xl font-bold text-sm"
+          size="lg"
+          variant="secondary"
         >
-          Duplicate Event <Copy />
+          <span>Duplicate Event</span>
+          <Copy size={16} />
         </Button>
       )}
     </div>

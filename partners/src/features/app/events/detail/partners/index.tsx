@@ -12,7 +12,7 @@ const EventCharityPartners = () => {
     id,
   });
 
-  const organizations = event?.fundRaiser.recipientCharities || [];
+  const organizations = event?.fundRaiser?.recipientCharities || [];
 
   return (
     <Fragment>

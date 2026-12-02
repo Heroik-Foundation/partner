@@ -36,10 +36,10 @@ export const EventDetails = () => {
 
   const isFundraiser =
     event &&
-    event.fundRaiser.recipientCharities.length >= 1 &&
-    event.fundRaiser.fundRaised >= 1;
+    (event.fundRaiser?.recipientCharities?.length ?? 0) >= 1 &&
+    (event.fundRaiser?.fundRaised ?? 0) >= 1;
 
-  const minimumPledge = event?.eventPledge.minimumPledge || 0;
+  const minimumPledge = event?.eventPledge?.minimumPledge || 0;
 
   return (
     <div className="px-3.5 w-full pb-20 h-full">
