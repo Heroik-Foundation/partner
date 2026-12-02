@@ -1,82 +1,131 @@
 import { formatISODate } from "@/helpers/time";
 import { cn } from "@/lib/utils";
-import { DetailProps, EventProps } from "@/modules/units/card/event";
-import { Calendar, Clock, MapPin, Video } from "lucide-react";
+import { EventProps } from "@/modules/units/card/event";
+import {
+  Calendar,
+  ChevronLeft,
+  Clock,
+  MapPin,
+  QrCode,
+  Share2,
+  Video,
+} from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
 import ticketIcon from "../assets/ticket.svg";
 import { ActionDialog } from "@/modules/units/page/action";
 import { Button } from "@/modules/ui/button";
 import { extractMeetingLink } from "@/helpers/text";
+import { ShareDialog } from "@/modules/units/page/share";
 
 type HighlightProps = {
   members?: number;
   avatars?: string[];
   availableTickets: number;
+  backRoute: string;
+  eventId: string;
+  description?: string;
 } & Omit<EventProps, "price" | "nodeRef" | "id">;
 
 export const Highlight = (props: HighlightProps) => {
-  const { title, date, thumbnail, avatars, members, availableTickets } = props;
-  const { date: relativeDate, time: relativeTime } = formatISODate(date);
-  const imageURL = thumbnail === "" ? "/image/input-preview.jpg" : thumbnail;
+  const {
+    title,
+    date,
+    thumbnail,
+    avatars,
+    members,
+    availableTickets,
+    backRoute,
+    eventId,
+    description,
+  } = props;
+  const { date: relativeDate, time: relativeTime } = formatISODate(date || "");
+  const imageURL = !thumbnail ? "/image/input-preview.jpg" : thumbnail;
 
-  console.log(thumbnail);
-
-  const hasAttendees = (members || 0) > 0 && (avatars || []).length > 0;
+  const validAvatars = (avatars || []).filter(Boolean);
+  const hasAttendees = (members || 0) > 0;
 
   return (
-    <div className="lg:relative">
-      <div
-        className="absolute -top-20 rounded-b-xl w-full left-0 right-0 max-w-lg mx-auto
-        md:-top-24 md:max-w-2xl
-        lg:-top-28 lg:max-w-4xl
-        xl:-top-32 xl:max-w-6xl"
-      >
+    <div className="w-full">
+      {/* Hero Banner Image with Floating Controls */}
+      <div className="relative w-full h-72 sm:h-80 md:h-96 rounded-b-3xl overflow-hidden bg-zinc-900 shadow-sm">
         <img
-          className="w-full h-[350px] rounded-b-2xl object-cover
-            md:h-[400px]
-            lg:h-[450px]
-            xl:h-[500px]"
+          className="w-full h-full object-cover"
           src={imageURL}
           alt={title}
         />
+
+        {/* Floating Top Bar: Back Button + Scan Tickets & Share */}
+        <div className="absolute top-5 left-5 right-5 flex items-center justify-between gap-2 z-20">
+          <Link
+            to={backRoute}
+            className="w-10 h-10 rounded-xl bg-white text-primary shadow-md flex items-center justify-center hover:bg-white/95 active:scale-95 transition-all"
+            title="Back"
+          >
+            <ChevronLeft size={22} strokeWidth={2.5} />
+          </Link>
+
+          <div className="flex items-center gap-2">
+            <Link
+              to="/app/tickets/scan"
+              className="h-10 px-4 rounded-xl bg-white text-primary font-extrabold text-xs sm:text-sm shadow-md inline-flex items-center gap-2 hover:bg-white/95 active:scale-95 transition-all"
+            >
+              <span>Scan Tickets</span>
+              <QrCode size={16} strokeWidth={2.25} />
+            </Link>
+
+            <ShareDialog
+              dialogTitle="Share this event"
+              title={title}
+              description={description}
+              url={`https://events.hiroek.io/event/${eventId}`}
+              trigger={
+                <Button
+                  type="button"
+                  size="icon"
+                  className="w-10 h-10 rounded-xl bg-white text-primary shadow-md hover:bg-white/95 active:scale-95"
+                  title="Share event"
+                >
+                  <Share2 size={17} />
+                </Button>
+              }
+            />
+          </div>
+        </div>
       </div>
 
-      <div
-        className="p-4 bg-white text-primary absolute rounded-3xl space-y-2.5 left-0 right-0 top-40 shadow-lg mx-auto w-[90%] max-w-md
-        md:top-48 md:max-w-xl
-        lg:top-56 lg:max-w-2xl
-        xl:top-64 xl:max-w-3xl"
-      >
-        <p
-          className="font-bold text-sm first-letter:uppercase
-          md:text-base
-          lg:text-lg"
-        >
+      {/* Overlapping Floating Event Card */}
+      <div className="relative z-10 -mt-16 mx-auto w-[92%] max-w-lg bg-white text-primary rounded-3xl p-5 shadow-xl border border-zinc-100 space-y-3">
+        <h1 className="font-extrabold text-base sm:text-lg first-letter:uppercase leading-tight">
           {title}
-        </p>
+        </h1>
+
         <div
           className={cn(
-            props.meetingLink && "flex items-center justify-between",
+            props.meetingLink && "flex items-center justify-between gap-2",
           )}
         >
-          <EventDetail
-            icon={MapPin}
-            content={
-              props.meetingLink
+          <div className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-primary">
+            <MapPin
+              size={16}
+              className="fill-primary stroke-white shrink-0 mt-0.5"
+            />
+            <span className="leading-snug">
+              {props.meetingLink
                 ? "Online"
                 : props.location
                   ? props.location
-                  : ""
-            }
-          />
+                  : "Location TBD"}
+            </span>
+          </div>
 
           {props.meetingLink && (
             <ActionDialog
               title="Meeting Details"
               description={`${props.meetingLink}`}
               trigger={
-                <Button size={"sm"} variant={"accent"} className="w-fit">
-                  <Video /> View Details
+                <Button size="sm" variant="accent" className="w-fit shrink-0">
+                  <Video size={14} /> View Details
                 </Button>
               }
               callback={{
@@ -89,31 +138,42 @@ export const Highlight = (props: HighlightProps) => {
             />
           )}
         </div>
-        <div className="flex space-x-2.5 justify-between">
-          <EventDetail icon={Calendar} content={relativeDate} />
-          <EventDetail icon={Clock} content={relativeTime} />
+
+        <div className="flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold text-primary">
+          <div className="flex items-center gap-1.5">
+            <Calendar
+              size={16}
+              className="fill-primary stroke-white shrink-0"
+            />
+            <span>{relativeDate || "TBD"}</span>
+          </div>
+          <div className="flex items-center gap-1.5">
+            <Clock size={16} className="fill-primary stroke-white shrink-0" />
+            <span>{relativeTime || "TBD"}</span>
+          </div>
         </div>
+
         <div
           className={cn(
-            "w-full flex items-center justify-between space-x-2.5 md:space-x-4",
+            "w-full flex items-center justify-between gap-3 pt-1",
             !hasAttendees && "justify-center",
           )}
         >
           {hasAttendees && (
-            <div className="bg-primary/15 py-2.5 px-4 rounded-full flex space-x-2 items-center md:py-3 md:px-5">
-              <div className="flex -space-x-2">
-                {avatars
-                  ?.slice(0, 3)
-                  .map((avatar, index) => (
+            <div className="bg-primary/20 py-1.5 px-3 rounded-full flex items-center gap-2">
+              {validAvatars.length > 0 && (
+                <div className="flex -space-x-2">
+                  {validAvatars.slice(0, 3).map((avatar, index) => (
                     <img
                       key={index}
                       src={avatar}
-                      alt="Avatar"
-                      className="w-5 h-5 rounded-full object-fill border-2 border-white md:w-6 md:h-6"
+                      alt="Attendee"
+                      className="w-6 h-6 rounded-full object-cover border-2 border-white bg-zinc-100"
                     />
                   ))}
-              </div>
-              <span className="text-xs font-bold md:text-sm">
+                </div>
+              )}
+              <span className="text-xs font-extrabold text-primary whitespace-nowrap">
                 {members} Attending
               </span>
             </div>
@@ -121,40 +181,19 @@ export const Highlight = (props: HighlightProps) => {
 
           <div
             className={cn(
-              "flex items-center space-x-1",
+              "flex items-center gap-1.5",
               !hasAttendees && "justify-center",
             )}
           >
-            <img src={ticketIcon} alt="" className="w-2.5" />
-            <span className="font-extrabold text-xs whitespace-nowrap md:text-sm">
-              {availableTickets > 0 ? ` ` : ""}Tickets
-              available
+            <img src={ticketIcon} alt="" className="w-3.5 h-3.5 shrink-0" />
+            <span className="font-extrabold text-xs sm:text-sm whitespace-nowrap text-primary">
+              {availableTickets > 0
+                ? `${availableTickets} Tickets Available`
+                : "Tickets Available"}
             </span>
           </div>
         </div>
       </div>
-      <div
-        className="pb-64
-        md:pb-72
-        lg:pb-[450px]"
-      />
-    </div>
-  );
-};
-
-const EventDetail = (props: DetailProps) => {
-  return (
-    <div
-      className="flex items-start space-x-1 font-semibold text-sm
-      md:space-x-2 md:text-base"
-    >
-      <div
-        className="w-4 h-4 min-w-4
-        md:w-5 md:h-5 md:min-w-4"
-      >
-        <props.icon className="fill-primary stroke-white" size="100%" />
-      </div>
-      <span>{props.content}</span>
     </div>
   );
 };

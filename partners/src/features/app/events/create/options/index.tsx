@@ -22,26 +22,36 @@ import { TicketEventDetails } from "./modules/ticket-details";
 import { FundraisingEventDetails } from "./modules/fundraising-details";
 import { TicketsOverview } from "./modules/tickets-overview";
 import { CreateEventActionDrawer } from "./modules/action-drawer";
+import { EventOptionsModal } from "./modules/event-options";
+import { FoodMenuDetails } from "./modules/food-menu-details";
+import { ProductDetails } from "./modules/product-details";
+import { HeadlinerDetails } from "./modules/headliner-details";
 import { useMultistep } from "./hooks/multistep";
 import { useRouteStore } from "@/hooks/router";
 
 interface StepConfig {
-    title:
-    | "Event Recurrence"
-    | "Add Ticket Type"
-    | "Ticket Details"
-    | "Ticket Details Preview"
-    | "Fundraising Details";
+    id:
+    | "recurrence"
+    | "ticket"
+    | "preview"
+    | "options"
+    | "donation"
+    | "foodMenu"
+    | "product"
+    | "headliner";
+    title: string;
     description: string;
     component: JSX.Element;
-    cta: string;
+    cta?: string;
     position: "stacked" | "inline";
+    isCustomHeader?: boolean;
 }
 
 const CreateEventOptions = () => {
     const {
         formState,
         setFormState,
+        updateForm,
         deleteTicketTier,
         pruneRedundantTickets,
         recalculateTicketIndex,
@@ -52,13 +62,14 @@ const CreateEventOptions = () => {
     const [isCancellationDrawerOpen, setIsCancellationDrawerOpen] =
         useState(false);
     const [isActionDrawerOpen, setIsActionDrawerOpen] = useState(false);
+    const [isOptionsModalOpen, setIsOptionsModalOpen] = useState(false);
     const [ticketStateContext, setTicketStateContext] = useState<
         "adding" | "creating"
     >("creating");
 
     const isNavigatingRef = useRef(false);
 
-    const { recurrence, ticketing, fundRaiser, currentTicketIndex } = formState;
+    const { recurrence, ticketing, currentTicketIndex } = formState;
     const hasTickets = (ticketing?.length || 0) >= 1;
     const isAddingTicket = currentTicketIndex > 0;
 
@@ -69,9 +80,21 @@ const CreateEventOptions = () => {
         setCurrentStepIndex(2);
     }
 
-    const steps: StepConfig[] = useMemo(
-        () => [
+    const optionsSelection = useMemo(
+        () =>
+            formState.optionsSelection || {
+                donation: Boolean(formState.fundRaiser?.recipientCharities?.length),
+                foodMenu: Boolean(formState.foodMenu?.enabled),
+                product: Boolean(formState.products?.length),
+                headliner: Boolean(formState.headliners?.length),
+            },
+        [formState.optionsSelection, formState.fundRaiser, formState.foodMenu, formState.products, formState.headliners],
+    );
+
+    const steps: StepConfig[] = useMemo(() => {
+        const base: StepConfig[] = [
             {
+                id: "recurrence",
                 title: "Event Recurrence",
                 description: "Set how often your event should recur.",
                 component: <RecurringEventDetails />,
@@ -79,6 +102,7 @@ const CreateEventOptions = () => {
                 position: "stacked",
             },
             {
+                id: "ticket",
                 title: "Ticket Details",
                 description: "Enter the required ticket information.",
                 component: (
@@ -90,6 +114,7 @@ const CreateEventOptions = () => {
                 position: "stacked",
             },
             {
+                id: "preview",
                 title: "Ticket Details Preview",
                 description:
                     "Drag & Drop ticket types to arrange in your preferred order",
@@ -99,16 +124,73 @@ const CreateEventOptions = () => {
                 cta: "Would you like to review your tickets?",
                 position: "stacked",
             },
-            {
+        ];
+
+        if (optionsSelection.donation) {
+            base.push({
+                id: "donation",
                 title: "Fundraising Details",
                 description: "Enter the required fundraising information.",
                 component: <FundraisingEventDetails />,
                 cta: "Would You Like To Add Donation To This Event?",
                 position: "stacked",
-            },
-        ],
-        [addAdditionalTickets],
-    );
+            });
+        }
+
+        if (optionsSelection.foodMenu) {
+            base.push({
+                id: "foodMenu",
+                title: "Add Food Menu",
+                description: "",
+                component: (
+                    <FoodMenuDetails
+                        onBack={() => handlePreviousStep()}
+                        onSubmit={() => handleNextStep()}
+                    />
+                ),
+                position: "stacked",
+                isCustomHeader: true,
+            });
+        }
+
+        if (optionsSelection.product) {
+            base.push({
+                id: "product",
+                title: "Product",
+                description: "",
+                component: (
+                    <ProductDetails
+                        onBack={() => handlePreviousStep()}
+                        onSubmit={() => handleNextStep()}
+                    />
+                ),
+                position: "stacked",
+                isCustomHeader: true,
+            });
+        }
+
+        if (optionsSelection.headliner) {
+            base.push({
+                id: "headliner",
+                title: "Add headliner",
+                description: "",
+                component: (
+                    <HeadlinerDetails
+                        onBack={() => handlePreviousStep()}
+                        onSubmit={() => handleNextStep()}
+                    />
+                ),
+                position: "stacked",
+                isCustomHeader: true,
+            });
+        }
+
+        return base;
+    }, [
+        addAdditionalTickets,
+        ticketStateContext,
+        optionsSelection,
+    ]);
 
     const {
         currentIndex: stepIndex,
@@ -119,6 +201,33 @@ const CreateEventOptions = () => {
         setCurrentIndex: setCurrentStepIndex,
         isFirstStep,
     } = useMultistep(steps.map((step) => step.component));
+
+    const handleOptionsContinue = useCallback(
+        (sel: { donation: boolean; foodMenu: boolean; product: boolean; headliner: boolean }) => {
+            setIsOptionsModalOpen(false);
+            updateForm("optionsSelection", sel);
+            if (!sel.donation) {
+                updateForm("fundRaiser", undefined);
+            }
+            if (!sel.foodMenu) {
+                updateForm("foodMenu", { enabled: false, categories: [] });
+            }
+            if (!sel.product) {
+                updateForm("products", []);
+            }
+            if (!sel.headliner) {
+                updateForm("headliners", []);
+            }
+
+            const hasAny = sel.donation || sel.foodMenu || sel.product || sel.headliner;
+            if (!hasAny) {
+                navigate({ to: "/app/events/create/pre-launch" });
+            } else {
+                setCurrentStepIndex(4);
+            }
+        },
+        [updateForm, navigate, setCurrentStepIndex],
+    );
 
     const currentStepConfig = useMemo(() => {
         const baseConfig = steps[stepIndex - 1];
@@ -155,131 +264,113 @@ const CreateEventOptions = () => {
 
     // Validate the current step
     const validateCurrentStep = useCallback(() => {
-        const stepValidations: { [key: number]: () => boolean } = {
-            1: () => {
-                if (!recurrence) return true;
-                if (!recurrence.frequency) return false;
-                if (
-                    recurrence.frequency === "WEEKLY" &&
-                    (!recurrence.daysOfWeek || recurrence.daysOfWeek.length === 0)
-                ) {
-                    toast.error("Please select at least one day for weekly recurrence.");
-                    return false;
-                }
-                if (recurrence.endType === "UNTIL_DATE" && !recurrence.endDate) {
-                    toast.error("Please select an end date for recurrence.");
-                    return false;
-                }
-                if (
-                    recurrence.endType === "AFTER_OCCURRENCES" &&
-                    (!recurrence.occurrenceCount || recurrence.occurrenceCount <= 0)
-                ) {
-                    toast.error("Please specify occurrence count.");
-                    return false;
-                }
-                return true;
-            },
-            2: () => {
-                const activeTicket =
-                    ticketing?.[currentTicketIndex] || ticketing?.[0];
+        const activeConfig = steps[stepIndex - 1];
+        if (!activeConfig) return true;
 
-                if (!activeTicket) return false;
+        if (activeConfig.id === "recurrence") {
+            if (!recurrence) return true;
+            if (!recurrence.frequency) return false;
+            if (
+                recurrence.frequency === "WEEKLY" &&
+                (!recurrence.daysOfWeek || recurrence.daysOfWeek.length === 0)
+            ) {
+                toast.error("Please select at least one day for weekly recurrence.");
+                return false;
+            }
+            if (recurrence.endType === "UNTIL_DATE" && !recurrence.endDate) {
+                toast.error("Please select an end date for recurrence.");
+                return false;
+            }
+            if (
+                recurrence.endType === "AFTER_OCCURRENCES" &&
+                (!recurrence.occurrenceCount || recurrence.occurrenceCount <= 0)
+            ) {
+                toast.error("Please specify occurrence count.");
+                return false;
+            }
+            return true;
+        }
 
-                // Validate price: if paid ticket, price must be greater than 0
-                const isPaidMode =
-                    activeTicket.priceType === "paid" ||
-                    (activeTicket.priceType !== "free" &&
-                        (Number(ticketing?.[0]?.ticketPrice || 0) > 0 ||
-                            ticketing?.[0]?.priceType === "paid"));
+        if (activeConfig.id === "ticket") {
+            const activeTicket =
+                ticketing?.[currentTicketIndex] || ticketing?.[0];
 
-                if (isPaidMode && Number(activeTicket.ticketPrice || 0) <= 0) {
-                    toast.error(
-                        "Ticket price must be greater than 0 for a paid ticket. Please enter a valid price or select Free.",
-                    );
-                    const priceInput = document.getElementById("ticket-price-input");
-                    if (priceInput) {
-                        priceInput.scrollIntoView({
-                            behavior: "smooth",
-                            block: "center",
-                        });
-                        (priceInput as HTMLElement).focus();
-                    }
-                    return false;
-                }
+            if (!activeTicket) return false;
 
-                if (!activeTicket.ticketType?.trim()) {
-                    toast.error("Please enter a ticket type name.");
-                    return false;
-                }
+            // Validate price: if paid ticket, price must be greater than 0
+            const isPaidMode =
+                activeTicket.priceType === "paid" ||
+                (activeTicket.priceType !== "free" &&
+                    (Number(ticketing?.[0]?.ticketPrice || 0) > 0 ||
+                        ticketing?.[0]?.priceType === "paid"));
 
-                // Validate quantity: if limited/set number, quantity must be greater than 0
-                if (
-                    activeTicket.quantityType === "limited" &&
-                    Number(activeTicket.signUpLimit || 0) <= 0
-                ) {
-                    toast.error(
-                        "Ticket quantity must be greater than 0 for a set number. Please enter a valid quantity or select Unlimited.",
-                    );
-                    const quantityInput = document.getElementById(
-                        "ticket-quantity-input",
-                    );
-                    if (quantityInput) {
-                        quantityInput.scrollIntoView({
-                            behavior: "smooth",
-                            block: "center",
-                        });
-                        (quantityInput as HTMLElement).focus();
-                    }
-                    return false;
-                }
-
-                if (!activeTicket.salesStartDate || !activeTicket.salesEndDate) {
-                    toast.error("Please enter both ticket sales start and end dates.");
-                    return false;
-                }
-
-                if (activeTicket.salesEndDate < activeTicket.salesStartDate) {
-                    toast.error("Sales end date cannot be before sales start date.");
-                    return false;
-                }
-
-                return true;
-            },
-            3: () => {
-                const validTickets = (ticketing || []).filter(
-                    (t) => t.ticketType && t.salesStartDate && t.salesEndDate,
+            if (isPaidMode && Number(activeTicket.ticketPrice || 0) <= 0) {
+                toast.error(
+                    "Ticket price must be greater than 0 for a paid ticket. Please enter a valid price or select Free.",
                 );
-                if (validTickets.length === 0) {
-                    toast.error("Please add at least one ticket.");
-                    return false;
+                const priceInput = document.getElementById("ticket-price-input");
+                if (priceInput) {
+                    priceInput.scrollIntoView({
+                        behavior: "smooth",
+                        block: "center",
+                    });
+                    (priceInput as HTMLElement).focus();
                 }
-                return true;
-            },
-            4: () => {
-                if (!fundRaiser) return true;
-                const charities = (fundRaiser.recipientCharities || []).filter(
-                    (c) => c && c.trim().length > 0,
-                );
-                // If user filled in some charity names, make sure at least one is valid
-                if (
-                    fundRaiser.recipientCharities &&
-                    fundRaiser.recipientCharities.length > 0 &&
-                    charities.length === 0
-                ) {
-                    // Empty entries only
-                    return true;
-                }
-                return true;
-            },
-        };
+                return false;
+            }
 
-        const validator = stepValidations[stepIndex];
-        if (validator && !validator()) {
-            return false;
+            if (!activeTicket.ticketType?.trim()) {
+                toast.error("Please enter a ticket type name.");
+                return false;
+            }
+
+            // Validate quantity: if limited/set number, quantity must be greater than 0
+            if (
+                activeTicket.quantityType === "limited" &&
+                Number(activeTicket.signUpLimit || 0) <= 0
+            ) {
+                toast.error(
+                    "Ticket quantity must be greater than 0 for a set number. Please enter a valid quantity or select Unlimited.",
+                );
+                const quantityInput = document.getElementById(
+                    "ticket-quantity-input",
+                );
+                if (quantityInput) {
+                    quantityInput.scrollIntoView({
+                        behavior: "smooth",
+                        block: "center",
+                    });
+                    (quantityInput as HTMLElement).focus();
+                }
+                return false;
+            }
+
+            if (!activeTicket.salesStartDate || !activeTicket.salesEndDate) {
+                toast.error("Please enter both ticket sales start and end dates.");
+                return false;
+            }
+
+            if (activeTicket.salesEndDate < activeTicket.salesStartDate) {
+                toast.error("Sales end date cannot be before sales start date.");
+                return false;
+            }
+
+            return true;
+        }
+
+        if (activeConfig.id === "preview") {
+            const validTickets = (ticketing || []).filter(
+                (t) => t.ticketType && t.salesStartDate && t.salesEndDate,
+            );
+            if (validTickets.length === 0) {
+                toast.error("Please add at least one ticket.");
+                return false;
+            }
+            return true;
         }
 
         return true;
-    }, [stepIndex, recurrence, ticketing, currentTicketIndex, fundRaiser]);
+    }, [stepIndex, steps, recurrence, ticketing, currentTicketIndex]);
 
     const handlePreviousStep = useCallback(() => {
         if (
@@ -304,10 +395,13 @@ const CreateEventOptions = () => {
             setCurrentStepIndex(3);
             deleteTicketTier(currentTicketIndex);
             setTicketStateContext("creating");
+        } else if (stepIndex === 4) {
+            setCurrentStepIndex(3);
+            setIsOptionsModalOpen(true);
         } else {
             if (
-                currentStepConfig?.title !== "Fundraising Details" ||
-                !hasTickets
+                !currentStepConfig?.isCustomHeader &&
+                (currentStepConfig?.title !== "Fundraising Details" || !hasTickets)
             ) {
                 setIsActionDrawerOpen(true);
             }
@@ -315,7 +409,9 @@ const CreateEventOptions = () => {
         }
     }, [
         currentStepConfig?.title,
+        currentStepConfig?.isCustomHeader,
         hasTickets,
+        stepIndex,
         setCurrentStepIndex,
         deleteTicketTier,
         currentTicketIndex,
@@ -332,6 +428,11 @@ const CreateEventOptions = () => {
 
         pruneRedundantTickets();
 
+        if (currentStepConfig?.id === "preview") {
+            setIsOptionsModalOpen(true);
+            return;
+        }
+
         if (isLastStep) {
             const validTickets = (formState.ticketing || []).filter(
                 (t) => t.ticketType && t.salesStartDate && t.salesEndDate,
@@ -346,7 +447,7 @@ const CreateEventOptions = () => {
         }
 
         isNavigatingRef.current = true;
-        if (stepIndex === 2) {
+        if (currentStepConfig?.id === "ticket") {
             setCurrentStepIndex(3);
             setTicketStateContext("creating");
         } else {
@@ -357,7 +458,9 @@ const CreateEventOptions = () => {
             isNavigatingRef.current = false;
         }, 0);
 
-        setIsActionDrawerOpen(true);
+        if (!currentStepConfig?.isCustomHeader) {
+            setIsActionDrawerOpen(true);
+        }
     }, [
         validateCurrentStep,
         isLastStep,
@@ -366,7 +469,8 @@ const CreateEventOptions = () => {
         pruneRedundantTickets,
         formState.ticketing,
         setCurrentStepIndex,
-        stepIndex,
+        currentStepConfig?.id,
+        currentStepConfig?.isCustomHeader,
     ]);
 
     const handleFormSubmit = useCallback(
@@ -392,7 +496,11 @@ const CreateEventOptions = () => {
                     ticketing: undefined,
                 },
                 "Fundraising Details": { fundRaiser: undefined },
+                "Add Food Menu": { foodMenu: undefined },
+                "Product": { products: [] },
+                "Add headliner": { headliners: [] },
                 "Ticket Details Preview": {},
+                "Additional Options": {},
             }[currentStepConfig.title] ?? {};
 
         if (Object.keys(updates).length === 0) return;
@@ -443,13 +551,29 @@ const CreateEventOptions = () => {
     );
 
     const isTicketStep = currentStepConfig?.title.includes("Ticket");
-    // const hasFundraiserData = !!(
-    //   fundRaiser?.recipientCharities?.length || fundRaiser?.fundRaisingGoal
-    // );
-    const shouldShowDrawer = !isTicketStep && isActionDrawerOpen;
+    const isCustomStep = Boolean(currentStepConfig?.isCustomHeader);
+    const shouldShowDrawer = !isTicketStep && !isCustomStep && isActionDrawerOpen;
+
+    if (currentStepConfig?.isCustomHeader) {
+        return (
+            <div className="w-full min-h-[calc(100vh-100px)] py-4">
+                {stepComponent}
+                <EventOptionsModal
+                    open={isOptionsModalOpen}
+                    onOpenChange={setIsOptionsModalOpen}
+                    onContinue={handleOptionsContinue}
+                />
+            </div>
+        );
+    }
 
     return (
         <Fragment>
+            <EventOptionsModal
+                open={isOptionsModalOpen}
+                onOpenChange={setIsOptionsModalOpen}
+                onContinue={handleOptionsContinue}
+            />
             <Header
                 header={{
                     position: currentStepConfig?.position || "stacked",

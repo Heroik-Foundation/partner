@@ -11,6 +11,8 @@ import {
   X,
   MapPin,
   Globe,
+  Link2,
+  ClipboardList,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { useState } from "react";
@@ -29,7 +31,10 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from "@/modules/ui/drawer";
-import { useEventFormStore } from "@/features/app/global/hooks/logic";
+import {
+  useEventFormStore,
+  EventTypeOption,
+} from "@/features/app/global/hooks/logic";
 import { usePermissions } from "@/hooks/use-permissions";
 
 export function Actions() {
@@ -78,11 +83,19 @@ export function Actions() {
     return null;
   }
 
-  const eventTypeOptions = [
+  const eventTypeOptions: Array<{
+    title: string;
+    icon: typeof MapPin;
+    path: string;
+    eventType: EventTypeOption;
+    isOnlineEvent: boolean;
+    id: number;
+  }> = [
     {
       title: "Create In-Person Event",
       icon: MapPin,
       path: "/app/events/create",
+      eventType: "in-person",
       isOnlineEvent: false,
       id: 1,
     },
@@ -90,39 +103,66 @@ export function Actions() {
       title: "Create Online Event",
       icon: Globe,
       path: "/app/events/create",
+      eventType: "online",
       isOnlineEvent: true,
       id: 2,
     },
-    // {
-    //   title: "Create Hybrid Event",
-    //   icon: Blend,
-    //   path: "/app/events/create",
-    //   isOnlineEvent: true,
-    //   id: 3,
-    // },
+    {
+      title: "Create Hybrid Event",
+      icon: Link2,
+      path: "/app/events/create",
+      eventType: "hybrid",
+      isOnlineEvent: false,
+      id: 3,
+    },
+    {
+      title: "Create Waitlist",
+      icon: ClipboardList,
+      path: "/app/events/create",
+      eventType: "waitlist",
+      isOnlineEvent: false,
+      id: 4,
+    },
   ];
 
-  const handleEventTypeSelect = (path: string, isOnlineEvent: boolean) => {
+  const handleEventTypeSelect = (
+    path: string,
+    eventType: EventTypeOption,
+    isOnlineEvent: boolean,
+  ) => {
     setCreateEventDialogOpen(false);
+    updateForm("eventType", eventType);
     updateForm("isOnlineEvent", isOnlineEvent);
+    if (eventType === "in-person" || eventType === "waitlist") {
+      updateForm("meetingLink", "");
+    }
+    if (eventType === "online") {
+      updateForm("address", "");
+      updateForm("latitude", 0);
+      updateForm("longitude", 0);
+    }
     navigate({
       to: path,
     });
   };
 
   const EventTypeOptionsList = () => (
-    <div className="flex flex-col gap-3 w-full py-4">
+    <div className="flex flex-col gap-3.5 w-full pt-3 pb-2">
       {eventTypeOptions.map((option) => (
         <Button
           key={option.id}
           variant="accent"
-          className="w-full h-12 justify-center gap-3 px-4 rounded-full "
+          className="w-full h-13 justify-center gap-3 px-6 rounded-full bg-[#7A114F] hover:bg-[#660e42] text-white shadow-sm active:scale-[0.99] transition-all"
           onClick={() =>
-            handleEventTypeSelect(option.path, option.isOnlineEvent)
+            handleEventTypeSelect(
+              option.path,
+              option.eventType,
+              option.isOnlineEvent,
+            )
           }
         >
-          <option.icon className="w-5 h-5" />
-          <span className="font-semibold">{option.title}</span>
+          <option.icon className="w-5 h-5 shrink-0" strokeWidth={2.25} />
+          <span className="font-bold text-sm sm:text-base">{option.title}</span>
         </Button>
       ))}
     </div>
@@ -142,13 +182,13 @@ export function Actions() {
           <CalendarPlus2 /> <span>Create Event</span>
         </Button>
       </DrawerTrigger>
-      <DrawerContent>
+      <DrawerContent className="rounded-t-[32px] bg-white px-5 pb-8 pt-2">
         <DrawerHeader>
-          <DrawerTitle className="text-center text-primary font-extrabold">
+          <DrawerTitle className="text-center text-primary font-extrabold text-xl">
             Choose Event Type
           </DrawerTitle>
         </DrawerHeader>
-        <div className="px-4 pb-6">
+        <div className="px-1">
           <EventTypeOptionsList />
         </div>
       </DrawerContent>
@@ -169,9 +209,9 @@ export function Actions() {
           <CalendarPlus2 /> <span>Create Event</span>
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md rounded-3xl p-7 bg-white border-0 shadow-2xl [&>button]:hidden">
         <DialogHeader>
-          <DialogTitle className="text-center text-primary font-extrabold">
+          <DialogTitle className="text-center text-primary font-extrabold text-xl">
             Choose Event Type
           </DialogTitle>
         </DialogHeader>

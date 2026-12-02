@@ -133,8 +133,8 @@ const EditEvent = () => {
                             <PlaceAutocomplete
                                 initialValue={{
                                     address: formState.address,
-                                    lat: formState.latitude,
-                                    lng: formState.longitude,
+                                    lat: formState.latitude || 0,
+                                    lng: formState.longitude || 0,
                                 }}
                                 required
                                 placeholder="Type Event/Address here"

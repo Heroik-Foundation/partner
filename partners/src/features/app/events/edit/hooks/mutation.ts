@@ -12,21 +12,13 @@ import { useNavigate } from "@tanstack/react-router";
 
 // --- Types ---
 
-type EventLocation =
-  | {
-    isOnlineEvent: true;
-    meetingLink: string;
-    address?: never;
-    latitude?: never;
-    longitude?: never;
-  }
-  | {
-    isOnlineEvent: false;
-    address: string;
-    latitude: number;
-    longitude: number;
-    meetingLink?: never;
-  };
+type EventLocation = {
+  isOnlineEvent: boolean;
+  meetingLink?: string;
+  address?: string;
+  latitude?: number;
+  longitude?: number;
+};
 
 type EventDateTimeFields = {
   startDate: string;

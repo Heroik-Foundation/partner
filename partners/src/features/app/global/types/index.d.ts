@@ -1,26 +1,41 @@
 import { CurrencyCode } from "@/stores/currency";
 
 export type EventOrganization = {
-  fundRaised: number;
-  totalDonations: number;
   _id: string;
   name: string;
   charityRegNumber: string;
   email: string;
   description: string;
   logo: string;
+  address?: string;
+  fundRaised: number;
+  totalDonations: number;
 };
 
-export type EventOrganization = {
-  _id: string;
+export type EventHeadliner = {
+  _id?: string;
   name: string;
-  charityRegNumber: string;
-  email: string;
-  description: string;
-  logo: string;
-  address: string;
-  fundRaised: number;
-  totalDonations: number;
+  description?: string;
+  image?: string;
+  photo?: string;
+};
+
+export type EventProduct = {
+  _id?: string;
+  title: string;
+  description?: string;
+  price: number;
+  image?: string;
+  photo?: string;
+};
+
+export type EventFoodMenu = {
+  enabled?: boolean;
+  categories?: Array<{
+    _id?: string;
+    title: string;
+    options: Array<{ _id?: string; name: string } | string>;
+  }>;
 };
 
 export type EventSubcategory = {
@@ -82,17 +97,20 @@ export type Event = {
   endTime: string;
   eventEndDate: string;
 
-  eventPledge: {
+  eventPledge?: {
     organizations: EventOrganization[];
     totalPledgedAmount: number;
     minimumPledge: number;
   };
-  fundRaiser: {
-    recipientCharities: string[];
-    organizations: any[];
-    fundRaised: number;
-    goalReached: boolean;
+  fundRaiser?: {
+    recipientCharities?: string[];
+    organizations?: any[];
+    fundRaised?: number;
+    goalReached?: boolean;
   };
+  headliners?: EventHeadliner[];
+  products?: EventProduct[];
+  foodMenu?: EventFoodMenu;
 
   invitees: string[];
   members: Array<{

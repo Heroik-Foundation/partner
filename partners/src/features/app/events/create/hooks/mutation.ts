@@ -14,9 +14,33 @@ type Ticket = {
   salesEndDate: string;
 };
 
+export type HeadlinerMutation = {
+  name: string;
+  image?: string | File;
+  description?: string;
+};
+
+export type ProductMutation = {
+  title: string;
+  image?: string | File;
+  price: number;
+  description?: string;
+};
+
+export type FoodMenuMutation = {
+  enabled: boolean;
+  categories: Array<{
+    title: string;
+    options: Array<{
+      name: string;
+    }>;
+  }>;
+};
+
 type CreateEventBase = {
   name: string;
   description: string;
+  eventType?: "in-person" | "online" | "hybrid" | "waitlist";
   fundRaiser?: {
     fundRaisingGoal?: number;
     recipientCharities: string[]; // array of organization IDs
@@ -33,6 +57,10 @@ type CreateEventBase = {
     discount: number;
     code: string;
   };
+  promoCodes?: Array<{
+    discount: number;
+    code: string;
+  }>;
   ticketing?: Ticket[];
   category: string;
   subcategory?: string;
@@ -42,6 +70,10 @@ type CreateEventBase = {
   communityId?: string;
   photo?: string | File;
   isRefundable: boolean;
+  absorbFees?: boolean;
+  headliners?: HeadlinerMutation[];
+  products?: ProductMutation[];
+  foodMenu?: FoodMenuMutation;
 };
 
 export type CreateEventMutation = CreateEventBase &
@@ -58,6 +90,12 @@ export type CreateEventMutation = CreateEventBase &
       latitude?: never;
       longitude?: never;
     }
+    | {
+      address: string;
+      latitude: number;
+      longitude: number;
+      meetingLink: string;
+    }
   );
 
 export function useCreateEventMutation(props: CreateEventMutation) {
@@ -66,15 +104,25 @@ export function useCreateEventMutation(props: CreateEventMutation) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const URL = rest.meetingLink
-    ? "/event-partners/create-online-event"
-    : "/event-partners/create-event";
+  const eventType =
+    props.eventType ||
+    (rest.meetingLink && (rest as any).address
+      ? "hybrid"
+      : rest.meetingLink
+        ? "online"
+        : "in-person");
+
+  const URL = "/event-partners/create-event";
 
   return useMutation({
     mutationFn: async () => {
       const { getFormData } = frmz({
         ...(subcategory !== undefined && { subcategory: subcategory }),
-        currency: selectedCurrency.value,
+        currency: selectedCurrency.value.toLowerCase(),
+        eventType,
+        ...(rest.promoCode && {
+          promoCodes: [rest.promoCode],
+        }),
         ...rest,
       });
       const formData = getFormData();

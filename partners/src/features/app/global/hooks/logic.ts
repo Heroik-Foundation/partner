@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 
+export type EventTypeOption = "in-person" | "online" | "hybrid" | "waitlist";
+
 type EventFormBase = {
   absorbFees: boolean;
   photo: File | string | undefined;
@@ -32,26 +34,21 @@ type EventFormBase = {
   fundRaiser?: FundraiserState;
   currentTicketIndex: number;
   isRefundable: boolean;
+
+  eventType?: EventTypeOption;
+  isOnlineEvent: boolean;
+  meetingLink?: string;
+  address?: string;
+  latitude?: number;
+  longitude?: number;
+
+  headliners?: HeadlinerState[];
+  products?: ProductState[];
+  foodMenu?: FoodMenuState;
+  optionsSelection?: OptionsSelectionState;
 };
 
-type OnlineEventForm = EventFormBase & {
-  isOnlineEvent: true;
-  meetingLink: string;
-  address?: never;
-  latitude?: never;
-  longitude?: never;
-};
-
-type InPersonEventForm = EventFormBase & {
-  isOnlineEvent: false;
-  address: string;
-  latitude: number;
-  longitude: number;
-
-  meetingLink?: never;
-};
-
-export type EventFormState = OnlineEventForm | InPersonEventForm;
+export type EventFormState = EventFormBase;
 
 export type EventFormRecurrenceState = {
   interval: number;
@@ -78,6 +75,40 @@ export type FundraiserState = {
   recipientCharities?: string[];
 };
 
+export type HeadlinerState = {
+  name: string;
+  image?: File | string;
+  description?: string;
+};
+
+export type ProductState = {
+  title: string;
+  image?: File | string;
+  price: number;
+  description?: string;
+};
+
+export type FoodMenuOptionState = {
+  name: string;
+};
+
+export type FoodMenuCategoryState = {
+  title: string;
+  options: FoodMenuOptionState[];
+};
+
+export type FoodMenuState = {
+  enabled: boolean;
+  categories: FoodMenuCategoryState[];
+};
+
+export type OptionsSelectionState = {
+  donation: boolean;
+  foodMenu: boolean;
+  product: boolean;
+  headliner: boolean;
+};
+
 export const defaultValue: EventFormState = {
   absorbFees: false,
   photo: undefined,
@@ -99,8 +130,22 @@ export const defaultValue: EventFormState = {
   eventId: "",
   currentTicketIndex: 0,
   ticketing: [],
+  eventType: "in-person",
   isOnlineEvent: false,
+  meetingLink: "",
   isRefundable: false,
+  headliners: [],
+  products: [],
+  foodMenu: {
+    enabled: false,
+    categories: [],
+  },
+  optionsSelection: {
+    donation: false,
+    foodMenu: false,
+    product: false,
+    headliner: false,
+  },
 };
 
 type StaticEventFormStore = {
