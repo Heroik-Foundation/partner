@@ -20,8 +20,6 @@ import {
   useRemoveHeadlinerMutation,
 } from "./hooks/mutation";
 import { usePermissions } from "@/hooks/use-permissions";
-import { useCurrencyStore } from "@/stores/currency";
-import { decimalFormatter } from "@/helpers/text";
 import { toast } from "sonner";
 
 const EventDetail = () => {
@@ -32,7 +30,6 @@ const EventDetail = () => {
     id,
   });
   const { canEditEvent } = usePermissions();
-  const { getSymbolByValue } = useCurrencyStore();
 
   const addHeadlinerMutation = useAddHeadlinerMutation(id || "");
   const editHeadlinerMutation = useEditHeadlinerMutation(id || "");
@@ -109,13 +106,6 @@ const EventDetail = () => {
     .filter(Boolean);
 
   const headliners = Array.isArray(event.headliners) ? event.headliners : [];
-  const products = Array.isArray(event.products) ? event.products : [];
-  const foodMenuCategories =
-    event.foodMenu?.enabled && Array.isArray(event.foodMenu.categories)
-      ? event.foodMenu.categories
-      : [];
-
-  const currencySymbol = getSymbolByValue(event.currency) || "£";
 
   const selectedHeadliner =
     selectedHeadlinerIndex !== null
@@ -265,84 +255,6 @@ const EventDetail = () => {
           tickets={ticketingList}
           isFundraiser={isFundraiser}
         />
-
-        {/* Products Section (Read-Only) */}
-        {products.length > 0 && (
-          <div className="flex flex-col items-center space-y-3 w-full">
-            <span className="px-3.5 py-1 rounded-lg bg-primary/15 text-primary text-xs font-extrabold inline-block">
-              Products
-            </span>
-            <div className="w-full rounded-2xl border border-zinc-200 bg-white divide-y divide-zinc-100 shadow-xs overflow-hidden">
-              {products.map((prod, idx) => {
-                const pPhotoUrl = prod.image || prod.photo;
-                return (
-                  <div
-                    key={prod._id || idx}
-                    className="p-3.5 flex items-center gap-3.5"
-                  >
-                    {pPhotoUrl && (
-                      <img
-                        src={pPhotoUrl}
-                        alt={prod.title}
-                        className="w-12 h-12 rounded-xl object-cover shrink-0 bg-zinc-100 border border-zinc-100"
-                      />
-                    )}
-                    <div className="flex-1 min-w-0 space-y-0.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <h4 className="text-sm font-bold text-primary truncate">
-                          {prod.title}
-                        </h4>
-                        <span className="text-sm font-extrabold text-primary shrink-0">
-                          {currencySymbol}
-                          {decimalFormatter.format(prod.price || 0)}
-                        </span>
-                      </div>
-                      {prod.description && (
-                        <p className="text-xs text-zinc-600 line-clamp-2">
-                          {prod.description}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Food Menu Section (Read-Only) */}
-        {foodMenuCategories.length > 0 && (
-          <div className="flex flex-col items-center space-y-3 w-full">
-            <span className="px-3.5 py-1 rounded-lg bg-primary/15 text-primary text-xs font-extrabold inline-block">
-              Food Menu
-            </span>
-            <div className="w-full rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs space-y-3 divide-y divide-zinc-100">
-              {foodMenuCategories.map((cat, idx) => (
-                <div
-                  key={cat._id || idx}
-                  className={idx > 0 ? "pt-3 space-y-1" : "space-y-1"}
-                >
-                  <h4 className="text-sm font-bold text-primary">
-                    {cat.title}
-                  </h4>
-                  {Array.isArray(cat.options) && cat.options.length > 0 && (
-                    <ul className="list-disc list-inside text-xs text-zinc-600 space-y-0.5">
-                      {cat.options.map((opt, oIdx) => (
-                        <li
-                          key={
-                            typeof opt === "string" ? oIdx : opt._id || oIdx
-                          }
-                        >
-                          {typeof opt === "string" ? opt : opt.name}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
 
         {/* Event Countdown */}
         {!isFundraiser && event.endTime && (
