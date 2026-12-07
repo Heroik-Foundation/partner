@@ -26,16 +26,61 @@ type EventMembersTicketPurchasesQuery = {
   eventId: string;
 };
 
+export type EventProductBuyer = {
+  _id: string;
+  user?: {
+    _id?: string;
+    fullname?: string;
+    username?: string;
+    photo?: string;
+  };
+  product?: {
+    productId?: string;
+    title?: string;
+    image?: string;
+    unitPrice?: number;
+  };
+  quantity: number;
+  totalSpent: number;
+  lastPurchasedAt?: string;
+  createdAt?: string;
+};
+
+export type UserEventFoodSelection = {
+  _id: string;
+  user?: {
+    _id?: string;
+    fullname?: string;
+    username?: string;
+    photo?: string;
+  };
+  foodSelections?: Array<{
+    categoryId?: string;
+    categoryName?: string;
+    options?: Array<{
+      optionId?: string;
+      name: string;
+    }>;
+  }>;
+  foodAllergies?: {
+    hasAllergies?: boolean;
+    details?: string;
+  };
+  createdAt?: string;
+  updatedAt?: string;
+};
+
 export function useEventStatsQuery({ id }: EventStatsQueryProps) {
   return useQuery({
     queryKey: ["event-stats", id],
     queryFn: async () => {
       const { data } = await authenticatedInstance.get<EventStatsQueryResponse>(
-        `/events/stats/${id}`
+        `/events/stats/${id}`,
       );
 
       return data.stats;
     },
+    enabled: Boolean(id),
   });
 }
 
@@ -65,5 +110,81 @@ export function useEventMembersTicketPurchasesQuery({
       return currentPage < totalPages ? currentPage + 1 : undefined;
     },
     staleTime: timeInMinutes(5),
+  });
+}
+
+function extractArrayResponse<T>(data: any, keys: string[]): T[] {
+  if (Array.isArray(data)) return data;
+  if (!data || typeof data !== "object") return [];
+  for (const key of keys) {
+    const val = data[key];
+    if (Array.isArray(val)) return val;
+    if (val && typeof val === "object" && Array.isArray(val.data)) {
+      return val.data;
+    }
+  }
+  return [];
+}
+
+export function useEventProductPurchasesQuery({
+  eventId,
+  page = 1,
+  pageSize = 50,
+}: {
+  eventId?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  return useQuery({
+    queryKey: ["event-product-purchases", eventId, page, pageSize],
+    queryFn: async () => {
+      const { data } = await authenticatedInstance.get(
+        `/products/events/${eventId}/mine`,
+        {
+          params: { page, pageSize },
+        },
+      );
+      return extractArrayResponse<EventProductBuyer>(data, [
+        "data",
+        "purchases",
+        "products",
+        "buyers",
+        "items",
+      ]);
+    },
+    enabled: Boolean(eventId),
+    staleTime: timeInMinutes(2),
+  });
+}
+
+export function useEventFoodSelectionsQuery({
+  organizerId,
+  eventId,
+  page = 1,
+  pageSize = 50,
+}: {
+  organizerId?: string;
+  eventId?: string;
+  page?: number;
+  pageSize?: number;
+}) {
+  return useQuery({
+    queryKey: ["event-food-selections", organizerId, eventId, page, pageSize],
+    queryFn: async () => {
+      const { data } = await authenticatedInstance.get(
+        `/food-selections/organizer/${organizerId}/events/${eventId}`,
+        {
+          params: { page, pageSize },
+        },
+      );
+      return extractArrayResponse<UserEventFoodSelection>(data, [
+        "data",
+        "foodSelections",
+        "selections",
+        "items",
+      ]);
+    },
+    enabled: Boolean(organizerId && eventId),
+    staleTime: timeInMinutes(2),
   });
 }

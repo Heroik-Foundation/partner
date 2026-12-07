@@ -6,7 +6,12 @@ import { Fragment } from "react";
 import { ItemNotFound } from "@/modules/units/card/not-found";
 import { getReadableTime } from "@/helpers/time";
 import { formatCurrency } from "@/helpers/text";
-import { BanknoteArrowDownIcon, MoreVerticalIcon } from "lucide-react";
+import {
+  BanknoteArrowDownIcon,
+  MoreVerticalIcon,
+  ShoppingBag,
+  Users,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,10 +46,11 @@ export const TicketSales = () => {
           <DropdownMenuTrigger>
             <MoreVerticalIcon />
           </DropdownMenuTrigger>
-          <DropdownMenuContent>
+          <DropdownMenuContent align="end" className="min-w-[230px]">
             <DropdownMenuItem
+              asChild
               className={cn(
-                "w-[170px] h-[48px] text-primary focus:text-primary",
+                "h-[44px] text-primary focus:text-primary cursor-pointer",
               )}
             >
               <Link
@@ -52,10 +58,54 @@ export const TicketSales = () => {
                 params={{
                   id: String(id),
                 }}
-                className="flex items-center gap-2"
+                className="flex items-center gap-2.5 w-full"
               >
-                <BanknoteArrowDownIcon />
+                <BanknoteArrowDownIcon className="w-4 h-4 shrink-0" />
                 <span className="text-sm font-bold">Manage Refunds</span>
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              asChild
+              className={cn(
+                "h-[44px] text-primary focus:text-primary cursor-pointer",
+              )}
+            >
+              <Link
+                to="/app/events/$id/dashboard"
+                params={{
+                  id: String(id),
+                }}
+                search={(prev) => ({
+                  ...prev,
+                  view: "product-meal",
+                })}
+                className="flex items-center gap-2.5 w-full"
+              >
+                <ShoppingBag className="w-4 h-4 shrink-0" />
+                <span className="text-sm font-bold">
+                  Track Product & Food Menu
+                </span>
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              asChild
+              className={cn(
+                "h-[44px] text-primary focus:text-primary cursor-pointer",
+              )}
+            >
+              <Link
+                to="/app/events/$id/dashboard"
+                params={{
+                  id: String(id),
+                }}
+                search={(prev) => ({
+                  ...prev,
+                  view: "guest-list",
+                })}
+                className="flex items-center gap-2.5 w-full"
+              >
+                <Users className="w-4 h-4 shrink-0" />
+                <span className="text-sm font-bold">Track Guest List</span>
               </Link>
             </DropdownMenuItem>
           </DropdownMenuContent>

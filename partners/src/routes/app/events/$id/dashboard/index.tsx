@@ -8,6 +8,7 @@ const searchSchema = z.object({
     .nativeEnum(CurrencyCodeEnum)
     .optional()
     .default(CurrencyCodeEnum.GBP),
+  view: z.enum(["overview", "product-meal", "guest-list"]).optional(),
 });
 
 export const Route = createFileRoute("/app/events/$id/dashboard/")({
