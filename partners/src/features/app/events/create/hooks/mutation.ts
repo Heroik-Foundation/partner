@@ -100,7 +100,7 @@ export type CreateEventMutation = CreateEventBase &
 
 export function useCreateEventMutation(props: CreateEventMutation) {
   const { selectedCurrency } = useCurrencyStore();
-  const { subcategory, ...rest } = props;
+  const { subcategory, promoCode, ...rest } = props;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -120,9 +120,16 @@ export function useCreateEventMutation(props: CreateEventMutation) {
         ...(subcategory !== undefined && { subcategory: subcategory }),
         currency: selectedCurrency.value.toLowerCase(),
         eventType,
-        ...(rest.promoCode && {
-          promoCodes: [rest.promoCode],
-        }),
+        ...(promoCode &&
+          promoCode.code?.trim() &&
+          Number(promoCode.discount) > 0 && {
+            promoCodes: [
+              {
+                code: promoCode.code.trim(),
+                discount: Number(promoCode.discount),
+              },
+            ],
+          }),
         ...rest,
       });
       const formData = getFormData();

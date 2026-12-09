@@ -111,6 +111,11 @@ export type Event = {
   headliners?: EventHeadliner[];
   products?: EventProduct[];
   foodMenu?: EventFoodMenu;
+  promoCodes?: Array<{
+    _id?: string;
+    code: string;
+    discount: number;
+  }>;
 
   invitees: string[];
   members: Array<{

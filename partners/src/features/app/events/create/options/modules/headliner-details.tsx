@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { ChevronLeft, Plus, X } from "lucide-react";
+import { ChevronLeft, Edit3, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   useEventFormStore,
   HeadlinerState,
 } from "@/features/app/global/hooks/logic";
 import { UploadPhotoBox } from "@/modules/units/form/upload-photo-box";
+import { cn } from "@/lib/utils";
 
 interface HeadlinerDetailsProps {
   onBack: () => void;
@@ -24,21 +25,31 @@ export const HeadlinerDetails: React.FC<HeadlinerDetailsProps> = ({
       : [];
   });
 
-  // Current headliner form state
+  // Track which saved headliner is currently being edited (null = creating new)
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [photo, setPhoto] = useState<File | string | undefined>(undefined);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
 
-  const saveCurrentHeadliner = (showToast = true): HeadlinerState[] => {
+  const resetDraft = () => {
+    setEditingIndex(null);
+    setName("");
+    setDescription("");
+    setPhoto(undefined);
+  };
+
+  const saveCurrentHeadliner = (
+    showToast = true,
+  ): { saved: boolean; updated: HeadlinerState[] } => {
     const validName = name.trim();
 
     if (!validName && !description.trim() && !photo) {
-      return headliners;
+      return { saved: false, updated: headliners };
     }
 
     if (!validName) {
       if (showToast) toast.error("Please enter headliner name");
-      return headliners;
+      return { saved: false, updated: headliners };
     }
 
     const newHeadliner: HeadlinerState = {
@@ -47,28 +58,60 @@ export const HeadlinerDetails: React.FC<HeadlinerDetailsProps> = ({
       ...(photo ? { image: photo } : {}),
     };
 
-    const updated = [...headliners, newHeadliner];
+    let updated: HeadlinerState[];
+    if (
+      editingIndex !== null &&
+      editingIndex >= 0 &&
+      editingIndex < headliners.length
+    ) {
+      updated = [...headliners];
+      updated[editingIndex] = newHeadliner;
+    } else {
+      updated = [...headliners, newHeadliner];
+    }
+
     setHeadliners(updated);
     updateForm("headliners", updated);
 
-    return updated;
+    return { saved: true, updated };
   };
 
   const handleAddMoreHeadliner = () => {
-    const updated = saveCurrentHeadliner(true);
-    if (updated.length > headliners.length) {
-      setName("");
-      setDescription("");
-      setPhoto(undefined);
-      toast.success("Headliner added. You can add another one!");
-    }
+    const { saved } = saveCurrentHeadliner(true);
+    if (!saved) return;
+
+    toast.success(
+      editingIndex !== null
+        ? "Headliner updated! You can add another one."
+        : "Headliner added! You can add another one.",
+    );
+    resetDraft();
+  };
+
+  const handleEditHeadliner = (index: number) => {
+    const hl = headliners[index];
+    if (!hl) return;
+    setEditingIndex(index);
+    setName(hl.name || "");
+    setDescription(hl.description || "");
+    setPhoto(hl.image);
   };
 
   const handleDeleteHeadliner = (index: number) => {
+    const removed = headliners[index];
     const updated = headliners.filter((_, i) => i !== index);
     setHeadliners(updated);
     updateForm("headliners", updated);
-    toast.info("Headliner removed");
+
+    if (editingIndex === index) {
+      resetDraft();
+    } else if (editingIndex !== null && index < editingIndex) {
+      setEditingIndex(editingIndex - 1);
+    }
+
+    if (removed) {
+      toast.info(`Removed ${removed.name}`);
+    }
   };
 
   const handleFormSubmit = (e: React.FormEvent) => {
@@ -76,7 +119,9 @@ export const HeadlinerDetails: React.FC<HeadlinerDetailsProps> = ({
 
     let finalHeadliners = headliners;
     if (name.trim() || description.trim() || photo) {
-      finalHeadliners = saveCurrentHeadliner(false);
+      const { saved, updated } = saveCurrentHeadliner(true);
+      if (!saved) return;
+      finalHeadliners = updated;
     }
 
     if (finalHeadliners.length === 0) {
@@ -89,94 +134,171 @@ export const HeadlinerDetails: React.FC<HeadlinerDetailsProps> = ({
   };
 
   return (
-    <div className="w-full max-w-xl mx-auto flex flex-col justify-between min-h-[580px] pb-6">
-      <div className="space-y-6">
-        {/* Custom Header matching Image 1 */}
-        <div className="flex items-center justify-between pt-2">
+    <div className="w-full max-w-xl mx-auto px-4 sm:px-0 flex flex-col justify-between min-h-[calc(100vh-120px)] pb-8">
+      <div className="space-y-5">
+        {/* Responsive Header: Back button + Centered Title */}
+        <div className="relative flex items-center justify-center pt-2">
           <button
             type="button"
             onClick={onBack}
-            className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center hover:bg-primary/90 active:scale-95 transition-all cursor-pointer shadow-xs"
+            className="absolute left-0 w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center hover:bg-primary/90 active:scale-95 transition-all cursor-pointer shadow-xs"
             title="Back"
           >
             <ChevronLeft size={22} />
           </button>
 
-          <h1 className="text-2xl font-extrabold text-primary tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-primary tracking-tight text-center px-12">
             Add headliner
           </h1>
-
-          <div className="w-10" />
         </div>
 
-        {/* Existing added headliners badges */}
+        {/* Right-aligned action button row below header */}
+        <div className="flex items-center justify-end gap-2">
+          {editingIndex !== null && (
+            <button
+              type="button"
+              onClick={resetDraft}
+              className="h-9 px-3 rounded-lg border border-zinc-200 bg-white text-zinc-600 text-xs font-bold hover:bg-zinc-50 active:scale-95 transition-all cursor-pointer"
+            >
+              Cancel edit
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleAddMoreHeadliner}
+            className="h-9 px-3.5 rounded-lg bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-primary/90 active:scale-95 transition-all cursor-pointer shadow-xs"
+          >
+            <Plus size={15} strokeWidth={2.5} />
+            <span>
+              {editingIndex !== null ? "Save & add new" : "Add headliner"}
+            </span>
+          </button>
+        </div>
+
+        {/* Saved Headliners List (view & edit any saved headliner) */}
         {headliners.length > 0 && (
-          <div className="flex flex-wrap gap-2 pt-1">
-            {headliners.map((hl, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl border bg-primary/5 text-primary border-primary/20 text-xs font-bold"
-              >
-                <span>{hl.name}</span>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteHeadliner(i)}
-                  className="opacity-70 hover:opacity-100 cursor-pointer"
-                >
-                  <X size={13} />
-                </button>
-              </div>
-            ))}
+          <div className="space-y-2.5">
+            <span className="text-xs font-extrabold text-primary/70 uppercase tracking-wide block">
+              Saved Headliners ({headliners.length})
+            </span>
+            <div className="space-y-2">
+              {headliners.map((hl, idx) => {
+                const isActive = editingIndex === idx;
+                const thumbUrl =
+                  hl.image instanceof Blob
+                    ? URL.createObjectURL(hl.image)
+                    : typeof hl.image === "string" && hl.image
+                      ? hl.image
+                      : undefined;
+
+                return (
+                  <div
+                    key={idx}
+                    className={cn(
+                      "p-3 rounded-2xl border bg-white shadow-xs transition-all flex items-center justify-between gap-3",
+                      isActive
+                        ? "border-primary ring-2 ring-primary/15"
+                        : "border-zinc-200",
+                    )}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {thumbUrl && (
+                        <img
+                          src={thumbUrl}
+                          alt={hl.name}
+                          className="w-11 h-11 rounded-xl object-cover shrink-0 bg-zinc-100 border border-zinc-100"
+                        />
+                      )}
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-extrabold text-sm text-primary truncate">
+                            {hl.name}
+                          </h4>
+                          {isActive && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">
+                              Editing
+                            </span>
+                          )}
+                        </div>
+                        {hl.description && (
+                          <p className="text-xs text-zinc-500 truncate">
+                            {hl.description}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleEditHeadliner(idx)}
+                        className="h-8 px-2.5 rounded-lg bg-primary/10 text-primary text-xs font-bold inline-flex items-center gap-1 hover:bg-primary/20 transition-colors cursor-pointer"
+                        title={`Edit ${hl.name}`}
+                      >
+                        <Edit3 size={13} />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteHeadliner(idx)}
+                        className="h-8 w-8 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
+                        title={`Delete ${hl.name}`}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 
-        {/* Form Content matching Image 1 */}
-        <div className="space-y-5">
-          {/* Upload Photo */}
-          <UploadPhotoBox value={photo} onChange={setPhoto} />
-
-          {/* Name input */}
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Name"
-            className="w-full h-14 px-4 rounded-xl border border-zinc-200 bg-white text-base font-medium text-zinc-800 placeholder-zinc-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-xs"
-          />
-
-          {/* Description textarea */}
-          <textarea
-            rows={5}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Description"
-            className="w-full p-4 rounded-2xl border border-zinc-200 bg-white text-sm font-medium text-zinc-800 placeholder-zinc-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-xs resize-none"
-          />
-
-          {/* Floating / Right aligned + Add headliner button matching Image 1 */}
-          <div className="flex justify-end pt-1">
-            <button
-              type="button"
-              onClick={handleAddMoreHeadliner}
-              className="flex flex-col items-center gap-1 group cursor-pointer"
-            >
-              <div className="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shadow-md group-hover:scale-105 active:scale-95 transition-all">
-                <Plus size={22} strokeWidth={2.5} />
-              </div>
-              <span className="text-[11px] font-bold text-primary">
-                Add headliner
+        {/* Form Content */}
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            {editingIndex !== null && (
+              <span className="text-xs font-extrabold text-primary block">
+                Editing Headliner
               </span>
-            </button>
+            )}
+            <UploadPhotoBox value={photo} onChange={setPhoto} />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-sm font-bold text-primary block">
+              Name
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Name"
+              className="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white text-sm sm:text-base font-medium text-zinc-800 placeholder-zinc-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-xs"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-sm font-bold text-primary block">
+              Description
+            </label>
+            <textarea
+              rows={4}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="Description"
+              className="w-full p-4 rounded-2xl border border-zinc-200 bg-white text-sm font-medium text-zinc-800 placeholder-zinc-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-xs resize-none"
+            />
           </div>
         </div>
       </div>
 
-      {/* Bottom Submit Button matching Image 1 */}
+      {/* Bottom Submit Button */}
       <div className="pt-8">
         <button
           type="button"
           onClick={handleFormSubmit}
-          className="w-full py-4 rounded-2xl bg-primary text-white font-bold text-base hover:bg-primary/95 active:scale-[0.99] transition-all cursor-pointer shadow-md"
+          className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-base hover:bg-primary/95 active:scale-[0.99] transition-all cursor-pointer shadow-md"
         >
           Submit
         </button>

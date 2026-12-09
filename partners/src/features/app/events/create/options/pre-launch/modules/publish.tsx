@@ -142,7 +142,7 @@ export const Publish = () => {
     privacy: "public",
     isRefundable: Boolean(isRefundable),
     absorbFees: Boolean(absorbFees),
-    eventType: resolvedEventType,
+    eventType: resolvedEventType === "waitlist" ? "in-person" : resolvedEventType,
     ...(resolvedPhoto ? { photo: resolvedPhoto as string | File } : {}),
     ...locationData,
     endTime: convertDateTimeInputToISOString(startDate, startTime),

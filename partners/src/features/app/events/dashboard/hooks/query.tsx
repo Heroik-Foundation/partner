@@ -127,19 +127,21 @@ function extractArrayResponse<T>(data: any, keys: string[]): T[] {
 }
 
 export function useEventProductPurchasesQuery({
+  organizerId,
   eventId,
   page = 1,
   pageSize = 50,
 }: {
+  organizerId?: string;
   eventId?: string;
   page?: number;
   pageSize?: number;
 }) {
   return useQuery({
-    queryKey: ["event-product-purchases", eventId, page, pageSize],
+    queryKey: ["event-product-purchases", organizerId, eventId, page, pageSize],
     queryFn: async () => {
       const { data } = await authenticatedInstance.get(
-        `/products/events/${eventId}/mine`,
+        `/products/organizer/${organizerId}/events/${eventId}`,
         {
           params: { page, pageSize },
         },
@@ -152,7 +154,7 @@ export function useEventProductPurchasesQuery({
         "items",
       ]);
     },
-    enabled: Boolean(eventId),
+    enabled: Boolean(organizerId && eventId),
     staleTime: timeInMinutes(2),
   });
 }

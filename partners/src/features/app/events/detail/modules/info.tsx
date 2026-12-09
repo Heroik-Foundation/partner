@@ -54,7 +54,7 @@ export default function Info(props: InfoProps) {
 
         <MarkdownPreview
           content={description || ""}
-          className="text-center text-xs sm:text-sm font-semibold text-primary leading-relaxed max-w-md mx-auto"
+          className="text-left text-xs sm:text-sm font-semibold text-primary leading-relaxed max-w-md mx-auto"
         />
       </div>
 

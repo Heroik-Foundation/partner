@@ -201,15 +201,17 @@ export const Manage = ({
       )}
 
       {showDuplicate && (
-        <Button
-          onClick={handleEventDuplication}
-          className="w-full h-13 rounded-2xl font-bold text-sm"
-          size="lg"
-          variant="secondary"
-        >
-          <span>Duplicate Event</span>
-          <Copy size={16} />
-        </Button>
+        <div className=" w-full h-fit " >
+          <Button
+            onClick={handleEventDuplication}
+            className="w-full h-13! rounded-2xl font-bold text-sm"
+            size="lg"
+            variant="secondary"
+          >
+            <span>Duplicate Event</span>
+            <Copy size={16} />
+          </Button>
+        </div>
       )}
     </div>
   );

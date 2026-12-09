@@ -19,7 +19,10 @@ import {
   setActiveSession,
   clearAllSessions,
   getAllSessions,
+  subscribeToSessions,
+  Session,
 } from "@/lib/session";
+import { useQueryClient } from "@tanstack/react-query";
 import { Avatar, AvatarFallback, AvatarImage } from "@/modules/ui/avatar";
 import { truncateText } from "@/helpers/text";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -27,28 +30,31 @@ import { RoleBadge } from "@/modules/units/badge/role-badge";
 
 export function TeamSwitcher() {
   const { navigate } = useRouter();
+  const queryClient = useQueryClient();
   const { roleTag, displayName } = usePermissions();
-  const [activeTeam, setActiveTeam] = React.useState(() => {
-    const active = getActiveSession();
-    return active || null;
-  });
+  const [activeTeam, setActiveTeam] = React.useState<Session | null>(() =>
+    getActiveSession(),
+  );
+  const [sessions, setSessions] = React.useState<Session[]>(() =>
+    getAllSessions(),
+  );
 
-  const sessions = getAllSessions();
-
-  // Update active team when sessions change
   React.useEffect(() => {
-    const active = getActiveSession();
-    if (active) {
-      setActiveTeam(active);
-    }
-  }, [sessions.length]);
+    const sync = () => {
+      setSessions(getAllSessions());
+      setActiveTeam(getActiveSession());
+    };
+    sync();
+    return subscribeToSessions(sync);
+  }, []);
 
-  const handleSwitchAccount = (sessionEmail: string) => {
+  const handleSwitchAccount = async (sessionEmail: string) => {
+    await queryClient.cancelQueries();
     const success = setActiveSession(sessionEmail);
     if (success) {
+      queryClient.clear();
       toast.success("Switched account");
       navigate({ to: "/app" });
-      window.location.reload(); // Force reload to update all components
     }
   };
 
@@ -105,7 +111,11 @@ export function TeamSwitcher() {
           Switch Account
         </DropdownMenuLabel>
         {sessions
-          .filter((session) => session.email !== activeTeam?.email)
+          .filter(
+            (session) =>
+              session.email.trim().toLowerCase() !==
+              activeTeam?.email?.trim().toLowerCase(),
+          )
           .map((session) => (
             <DropdownMenuItem
               key={session.email}
@@ -132,7 +142,11 @@ export function TeamSwitcher() {
             </DropdownMenuItem>
           ))}
 
-        {sessions.length === 1 && (
+        {sessions.filter(
+          (session) =>
+            session.email.trim().toLowerCase() !==
+            activeTeam?.email?.trim().toLowerCase(),
+        ).length === 0 && (
           <div className="py-2 text-center text-xs text-muted-foreground bg-primary/15 text-primary rounded-lg font-semibold">
             No other accounts
           </div>

@@ -16,9 +16,11 @@ import {
   removeSession,
   clearAllSessions,
   getAllSessions,
+  subscribeToSessions,
+  Session,
 } from "@/lib/session";
 import { Link, useRouter } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAddSessionMutation } from "./hooks";
 import { Header } from "../../global/header";
 import { truncateText } from "@/helpers/text";
@@ -59,12 +61,14 @@ function SwipeableSessionItem({
     }
 
     setDragX(0);
-    setIsSwiping(false);
+    setTimeout(() => setIsSwiping(false), 0);
   };
 
   const handleDrag = (_event: any, info: PanInfo) => {
     setDragX(info.offset.x);
-    setIsSwiping(true);
+    if (Math.abs(info.offset.x) > 6) {
+      setIsSwiping(true);
+    }
   };
 
   const handleClick = () => {
@@ -91,7 +95,6 @@ function SwipeableSessionItem({
         dragElastic={0.1}
         onDrag={handleDrag}
         onDragEnd={handleDragEnd}
-        onDragStart={() => setIsSwiping(true)}
         style={{ x: dragX }}
         animate={{ x: dragX }}
         transition={{ type: "spring", stiffness: 400, damping: 35 }}
@@ -139,8 +142,10 @@ function SwipeableSessionItem({
 }
 
 export function ManageProfiles() {
-  const sessions = getAllSessions();
-  const activeSession = getActiveSession();
+  const [sessions, setSessions] = useState<Session[]>(() => getAllSessions());
+  const [activeSession, setActiveSessionState] = useState<Session | null>(() =>
+    getActiveSession(),
+  );
   const { mutate: addSession, isPending } = useAddSessionMutation();
   const { navigate } = useRouter();
   const {
@@ -158,6 +163,22 @@ export function ManageProfiles() {
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
+  const refreshSessions = () => {
+    setSessions(getAllSessions());
+    setActiveSessionState(getActiveSession());
+  };
+
+  useEffect(() => {
+    refreshSessions();
+    return subscribeToSessions(refreshSessions);
+  }, []);
+
+  const otherSessions = sessions.filter(
+    (s) =>
+      s.email.trim().toLowerCase() !==
+      activeSession?.email?.trim().toLowerCase(),
+  );
+
   const handleAddAccount = () => {
     if (!email || !password) {
       toast.error("Please enter both email and password");
@@ -168,6 +189,7 @@ export function ManageProfiles() {
       { email: email.trim(), password: password.trim() },
       {
         onSuccess: () => {
+          refreshSessions();
           setDialogOpen(false);
           setEmail("");
           setPassword("");
@@ -179,13 +201,17 @@ export function ManageProfiles() {
     );
   };
 
-  const handleSwitchAccount = (sessionEmail: string) => {
+  const handleSwitchAccount = async (sessionEmail: string) => {
+    await queryClient.cancelQueries();
     const success = setActiveSession(sessionEmail);
     if (success) {
+      queryClient.clear();
+      refreshSessions();
       toast.success("Switched account");
       navigate({ to: "/app" });
+    } else {
+      toast.error("Unable to switch account");
     }
-    queryClient.invalidateQueries();
   };
 
   const handleRemoveAccount = (sessionEmail: string) => {
@@ -195,17 +221,23 @@ export function ManageProfiles() {
 
     if (sessions.length === 1) {
       clearAllSessions();
+      queryClient.clear();
       toast.success("Logged out");
       navigate({ to: "/auth/login" });
       return;
     }
 
     setTimeout(() => {
+      const wasActive =
+        activeSession?.email.trim().toLowerCase() ===
+        sessionEmail.trim().toLowerCase();
       removeSession(sessionEmail);
+      refreshSessions();
+      if (wasActive) {
+        queryClient.clear();
+      }
       toast.success(
-        activeSession?.email === sessionEmail
-          ? "Logged out of this account"
-          : "Account removed",
+        wasActive ? "Logged out of this account" : "Account removed",
       );
       setIsDeleting(null);
     }, 300);
@@ -261,11 +293,9 @@ export function ManageProfiles() {
           <ChevronUpCircle className="fill-primary stroke-white" />
         </div>
 
-        {sessions.length > 1 && (
+        {otherSessions.length > 0 && (
           <ul className="">
-            {sessions
-              .filter((s) => s.email !== activeSession?.email)
-              .map((session) => (
+            {otherSessions.map((session) => (
                 <motion.li
                   className="border-y border-white first:border-b-0 last:border-y-0"
                   key={session.email}

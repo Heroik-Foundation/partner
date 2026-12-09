@@ -48,7 +48,7 @@ export const TrackProductAndMeal = ({
   const [showAllMeals, setShowAllMeals] = useState(false);
 
   const { data: productPurchases = [], isPending: isLoadingProducts } =
-    useEventProductPurchasesQuery({ eventId });
+    useEventProductPurchasesQuery({ organizerId, eventId });
 
   const { data: foodSelections = [], isPending: isLoadingMeals } =
     useEventFoodSelectionsQuery({ organizerId, eventId });
@@ -130,7 +130,7 @@ export const TrackProductAndMeal = ({
                       </p>
                     )}
                     <p className="font-extrabold text-sm sm:text-base text-primary">
-                      {formatCurrency(item.totalSpent || 0, currency)}
+                      {formatCurrency(item.totalSpent * 100 || 0, currency)}
                     </p>
                   </div>
                 </div>
@@ -138,7 +138,7 @@ export const TrackProductAndMeal = ({
             })
           ) : (
             <div className="p-6">
-              <ItemNotFound message="No product purchases found for this event" />
+              <ItemNotFound message="No Purchased Product Found" />
             </div>
           )}
         </div>
@@ -220,7 +220,7 @@ export const TrackProductAndMeal = ({
                         chosenMealNames.map((meal, mIdx) => (
                           <p
                             key={mIdx}
-                            className="text-[11px] sm:text-xs font-bold text-primary leading-snug"
+                            className="text-[11px] text-left sm:text-xs font-bold text-primary leading-snug"
                           >
                             {meal}
                           </p>
@@ -236,7 +236,7 @@ export const TrackProductAndMeal = ({
               })
             ) : (
               <div className="p-6">
-                <ItemNotFound message="No meal selections found for this event" />
+                <ItemNotFound message="No meal selections found" />
               </div>
             )}
           </div>

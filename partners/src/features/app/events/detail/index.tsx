@@ -161,7 +161,7 @@ const EventDetail = () => {
           : { location: event.address || "" })}
       />
 
-      <div className="w-[92%] max-w-lg mx-auto space-y-6 mt-6">
+      <div className=" lg:w-[92%] lg:max-w-lg lg:mx-auto space-y-6 mt-6">
         <Info
           currency={event.currency}
           startDate={event.endTime}

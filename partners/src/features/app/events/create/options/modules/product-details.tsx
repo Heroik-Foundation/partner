@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ChevronLeft, Plus, X } from "lucide-react";
+import { ChevronLeft, Edit3, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   useEventFormStore,
@@ -8,6 +8,8 @@ import {
 import { UploadPhotoBox } from "@/modules/units/form/upload-photo-box";
 import { useCurrencyStore } from "@/stores/currency";
 import { sanitizeNumericInput } from "@/helpers/input";
+import { decimalFormatter } from "@/helpers/text";
+import { cn } from "@/lib/utils";
 
 interface ProductDetailsProps {
   onBack: () => void;
@@ -27,28 +29,39 @@ export const ProductDetails: React.FC<ProductDetailsProps> = ({
       : [];
   });
 
-  // Current product form state
+  // Track which saved product is currently being edited (null = creating new)
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [photo, setPhoto] = useState<File | string | undefined>(undefined);
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("");
   const [description, setDescription] = useState("");
 
-  const saveCurrentProduct = (showToast = true): ProductState[] => {
+  const resetDraft = () => {
+    setEditingIndex(null);
+    setTitle("");
+    setPrice("");
+    setDescription("");
+    setPhoto(undefined);
+  };
+
+  const saveCurrentProduct = (
+    showToast = true,
+  ): { saved: boolean; updated: ProductState[] } => {
     const validTitle = title.trim();
     const numPrice = Number(price);
 
     if (!validTitle && !price && !description.trim() && !photo) {
-      return products;
+      return { saved: false, updated: products };
     }
 
     if (!validTitle) {
       if (showToast) toast.error("Please enter a product title");
-      return products;
+      return { saved: false, updated: products };
     }
 
     if (!price || numPrice <= 0) {
       if (showToast) toast.error("Please enter a valid price for the product");
-      return products;
+      return { saved: false, updated: products };
     }
 
     const newProduct: ProductState = {
@@ -58,29 +71,61 @@ export const ProductDetails: React.FC<ProductDetailsProps> = ({
       ...(photo ? { image: photo } : {}),
     };
 
-    const updated = [...products, newProduct];
+    let updated: ProductState[];
+    if (
+      editingIndex !== null &&
+      editingIndex >= 0 &&
+      editingIndex < products.length
+    ) {
+      updated = [...products];
+      updated[editingIndex] = newProduct;
+    } else {
+      updated = [...products, newProduct];
+    }
+
     setProducts(updated);
     updateForm("products", updated);
 
-    return updated;
+    return { saved: true, updated };
   };
 
   const handleAddNewProduct = () => {
-    const updated = saveCurrentProduct(true);
-    if (updated.length > products.length) {
-      setTitle("");
-      setPrice("");
-      setDescription("");
-      setPhoto(undefined);
-      toast.success("Product saved. You can add another one!");
-    }
+    const { saved } = saveCurrentProduct(true);
+    if (!saved) return;
+
+    toast.success(
+      editingIndex !== null
+        ? "Product updated! You can add another product."
+        : "Product saved! You can add another one.",
+    );
+    resetDraft();
+  };
+
+  const handleEditProduct = (index: number) => {
+    const prod = products[index];
+    if (!prod) return;
+    setEditingIndex(index);
+    setTitle(prod.title || "");
+    setPrice(prod.price !== undefined ? String(prod.price) : "");
+    setDescription(prod.description || "");
+    setPhoto(prod.image);
   };
 
   const handleDeleteProduct = (index: number) => {
+    const removed = products[index];
     const updated = products.filter((_, i) => i !== index);
     setProducts(updated);
     updateForm("products", updated);
-    toast.info("Product removed");
+
+    if (editingIndex === index) {
+      resetDraft();
+    } else if (editingIndex !== null && index < editingIndex) {
+      setEditingIndex(editingIndex - 1);
+    }
+
+    if (removed) {
+      toast.info(`Removed ${removed.title}`);
+    }
   };
 
   const handlePriceChange = (val: string) => {
@@ -93,7 +138,9 @@ export const ProductDetails: React.FC<ProductDetailsProps> = ({
 
     let finalProducts = products;
     if (title.trim() || price || description.trim() || photo) {
-      finalProducts = saveCurrentProduct(false);
+      const { saved, updated } = saveCurrentProduct(true);
+      if (!saved) return;
+      finalProducts = updated;
     }
 
     if (finalProducts.length === 0) {
@@ -106,64 +153,137 @@ export const ProductDetails: React.FC<ProductDetailsProps> = ({
   };
 
   return (
-    <div className="w-full max-w-xl mx-auto flex flex-col justify-between min-h-[580px] pb-6">
-      <div className="space-y-6">
-        {/* Custom Header matching Image 4 */}
-        <div className="flex items-center justify-between pt-2">
+    <div className="w-full max-w-xl mx-auto px-4 sm:px-0 flex flex-col justify-between min-h-[calc(100vh-120px)] pb-8">
+      <div className="space-y-5">
+        {/* Responsive Header: Back button + Centered Title */}
+        <div className="relative flex items-center justify-center pt-2">
           <button
             type="button"
             onClick={onBack}
-            className="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center hover:bg-primary/90 active:scale-95 transition-all cursor-pointer shadow-xs"
+            className="absolute left-0 w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center hover:bg-primary/90 active:scale-95 transition-all cursor-pointer shadow-xs"
             title="Back"
           >
             <ChevronLeft size={22} />
           </button>
 
-          <h1 className="text-2xl font-extrabold text-primary tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-primary tracking-tight text-center px-12">
             Product
           </h1>
+        </div>
 
+        {/* Right-aligned action button row below header */}
+        <div className="flex items-center justify-end gap-2">
+          {editingIndex !== null && (
+            <button
+              type="button"
+              onClick={resetDraft}
+              className="h-9 px-3 rounded-lg border border-zinc-200 bg-white text-zinc-600 text-xs font-bold hover:bg-zinc-50 active:scale-95 transition-all cursor-pointer"
+            >
+              Cancel edit
+            </button>
+          )}
           <button
             type="button"
             onClick={handleAddNewProduct}
-            className="h-9 px-3.5 rounded-lg bg-primary text-white text-xs font-bold flex items-center gap-1.5 hover:bg-primary/90 active:scale-95 transition-all cursor-pointer shadow-xs"
+            className="h-9 px-3.5 rounded-lg bg-primary text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-primary/90 active:scale-95 transition-all cursor-pointer shadow-xs"
           >
             <Plus size={15} strokeWidth={2.5} />
-            <span>Add new product</span>
+            <span>
+              {editingIndex !== null ? "Save & add new" : "Add new product"}
+            </span>
           </button>
         </div>
 
-        {/* Existing added products badges */}
+        {/* Saved Products List (view & edit any saved product) */}
         {products.length > 0 && (
-          <div className="flex flex-wrap gap-2 pt-1">
-            {products.map((prod, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl border bg-primary/5 text-primary border-primary/20 text-xs font-bold"
-              >
-                <span>
-                  {prod.title} ({selectedCurrency.symbol}
-                  {prod.price})
-                </span>
-                <button
-                  type="button"
-                  onClick={() => handleDeleteProduct(i)}
-                  className="opacity-70 hover:opacity-100 cursor-pointer"
-                >
-                  <X size={13} />
-                </button>
-              </div>
-            ))}
+          <div className="space-y-2.5">
+            <span className="text-xs font-extrabold text-primary/70 uppercase tracking-wide block">
+              Saved Products ({products.length})
+            </span>
+            <div className="space-y-2">
+              {products.map((prod, idx) => {
+                const isActive = editingIndex === idx;
+                const thumbUrl =
+                  prod.image instanceof Blob
+                    ? URL.createObjectURL(prod.image)
+                    : typeof prod.image === "string" && prod.image
+                      ? prod.image
+                      : undefined;
+
+                return (
+                  <div
+                    key={idx}
+                    className={cn(
+                      "p-3 rounded-2xl border bg-white shadow-xs transition-all flex items-center justify-between gap-3",
+                      isActive
+                        ? "border-primary ring-2 ring-primary/15"
+                        : "border-zinc-200",
+                    )}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      {thumbUrl && (
+                        <img
+                          src={thumbUrl}
+                          alt={prod.title}
+                          className="w-11 h-11 rounded-xl object-cover shrink-0 bg-zinc-100 border border-zinc-100"
+                        />
+                      )}
+                      <div className="min-w-0 space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-extrabold text-sm text-primary truncate">
+                            {prod.title}
+                          </h4>
+                          {isActive && (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary shrink-0">
+                              Editing
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs font-bold text-zinc-600">
+                          {selectedCurrency.symbol}
+                          {decimalFormatter.format(prod.price)}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleEditProduct(idx)}
+                        className="h-8 px-2.5 rounded-lg bg-primary/10 text-primary text-xs font-bold inline-flex items-center gap-1 hover:bg-primary/20 transition-colors cursor-pointer"
+                        title={`Edit ${prod.title}`}
+                      >
+                        <Edit3 size={13} />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteProduct(idx)}
+                        className="h-8 w-8 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
+                        title={`Delete ${prod.title}`}
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 
-        {/* Form Content matching Image 4 */}
-        <div className="space-y-5">
-          {/* Upload Photo */}
-          <UploadPhotoBox value={photo} onChange={setPhoto} />
+        {/* Form Content */}
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            {editingIndex !== null && (
+              <span className="text-xs font-extrabold text-primary block">
+                Editing Product
+              </span>
+            )}
+            <UploadPhotoBox value={photo} onChange={setPhoto} />
+          </div>
 
-          {/* Title */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label className="text-sm font-bold text-primary block">
               Title
             </label>
@@ -172,12 +292,11 @@ export const ProductDetails: React.FC<ProductDetailsProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Official T-Shirt"
-              className="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white text-base font-medium text-zinc-800 placeholder-zinc-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-xs"
+              className="w-full h-12 px-4 rounded-xl border border-zinc-200 bg-white text-sm sm:text-base font-medium text-zinc-800 placeholder-zinc-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-xs"
             />
           </div>
 
-          {/* Price */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label className="text-sm font-bold text-primary block">
               Price
             </label>
@@ -191,13 +310,12 @@ export const ProductDetails: React.FC<ProductDetailsProps> = ({
                 value={price}
                 onChange={(e) => handlePriceChange(e.target.value)}
                 placeholder="50.00"
-                className="w-full h-12 pl-10 pr-4 rounded-xl border border-zinc-200 bg-white text-base font-bold text-zinc-900 placeholder-zinc-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-xs"
+                className="w-full h-12 pl-10 pr-4 rounded-xl border border-zinc-200 bg-white text-sm sm:text-base font-bold text-zinc-900 placeholder-zinc-400 focus:outline-hidden focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all shadow-xs"
               />
             </div>
           </div>
 
-          {/* Description */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label className="text-sm font-bold text-primary block">
               Description
             </label>
@@ -212,12 +330,12 @@ export const ProductDetails: React.FC<ProductDetailsProps> = ({
         </div>
       </div>
 
-      {/* Bottom Submit Button matching Image 4 */}
+      {/* Bottom Submit Button */}
       <div className="pt-8">
         <button
           type="button"
           onClick={handleFormSubmit}
-          className="w-full py-4 rounded-2xl bg-primary text-white font-bold text-base hover:bg-primary/95 active:scale-[0.99] transition-all cursor-pointer shadow-md"
+          className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-base hover:bg-primary/95 active:scale-[0.99] transition-all cursor-pointer shadow-md"
         >
           Submit
         </button>

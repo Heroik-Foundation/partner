@@ -23,6 +23,14 @@ type LoginResponse = {
     eventsPerYear: number;
   };
   token: string;
+  membership?: {
+    role?: string;
+    user?: {
+      fullname?: string;
+      email?: string;
+      photo?: string;
+    };
+  };
 };
 
 export function useLoginMutation() {
@@ -31,25 +39,33 @@ export function useLoginMutation() {
 
   return useMutation({
     mutationFn: async () => {
+      const loginEmail = form.email.trim();
       const { data } = await baseInstance.post<LoginResponse>(
         "/event-partners/login",
         {
-          email: form.email.trim(),
+          email: loginEmail,
           password: form.password.trim(),
-        }
+        },
       );
 
-      return data;
+      return { data, loginEmail };
     },
-    onSuccess: (data) => {
-      const { token, eventPartner } = data;
+    onSuccess: ({ data, loginEmail }) => {
+      const { token, eventPartner, membership } = data;
+      const accountEmail =
+        membership?.user?.email || loginEmail || eventPartner.email;
+      const accountName = membership?.user?.fullname || eventPartner.name;
+      const accountPhoto = membership?.user?.photo || eventPartner.logo;
 
-      addSession({
-        sessionToken: token,
-        name: eventPartner.name,
-        email: eventPartner.email,
-        photoUrl: eventPartner.logo,
-      });
+      addSession(
+        {
+          sessionToken: token,
+          name: accountName,
+          email: accountEmail,
+          photoUrl: accountPhoto,
+        },
+        true,
+      );
 
       resetForm();
       toast.success("Login successful");
