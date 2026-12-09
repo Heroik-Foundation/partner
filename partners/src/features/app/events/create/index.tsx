@@ -92,9 +92,31 @@ const CreateEvent = () => {
       return;
     }
 
-    if (showUrlField && !formState.meetingLink?.trim()) {
-      toast.info("Please enter an event URL");
-      return;
+    if (showUrlField) {
+      const rawUrl = (formState.meetingLink || "").trim();
+      if (!rawUrl) {
+        toast.info("Please enter an event URL");
+        return;
+      }
+
+      const normalizedUrl = /^https?:\/\//i.test(rawUrl)
+        ? rawUrl
+        : `https://${rawUrl}`;
+
+      try {
+        const parsed = new URL(normalizedUrl);
+        if (!parsed.hostname.includes(".")) {
+          toast.error("Please enter a valid event URL");
+          return;
+        }
+      } catch {
+        toast.error("Please enter a valid event URL");
+        return;
+      }
+
+      if (normalizedUrl !== formState.meetingLink) {
+        updateForm("meetingLink", normalizedUrl);
+      }
     }
 
     if (!formState.category.id && !formState.category.name) {
@@ -132,6 +154,15 @@ const CreateEvent = () => {
       formState.endTime <= formState.startTime
     ) {
       toast.error("End time must be after start time");
+      return;
+    }
+
+    if (resolvedEventType === "waitlist") {
+      // Waitlists have no tickets, refunds or extra options — go straight to preview
+      updateForm("isRefundable", false);
+      navigate({
+        to: "/app/events/create/pre-launch",
+      });
       return;
     }
 
@@ -236,9 +267,8 @@ const CreateEvent = () => {
               </Label>
               <InputWithPrefix
                 required
-                placeholder="Event URL"
-                pattern="https://.+"
-                title="Enter a valid event URL starting with https://"
+                placeholder="Event URL (e.g. zoom.us/j/...)"
+                title="Enter a valid event URL (with or without https://)"
                 value={formState.meetingLink || ""}
                 onChange={({ target }) => {
                   updateForm("meetingLink", String(target.value));
@@ -321,17 +351,19 @@ const CreateEvent = () => {
               />
             </FormField >
           </div >
-          <div className="w-full flex items-center justify-end gap-3 pt-1">
-            <span className="font-bold text-xs sm:text-sm text-primary">
-              Is Refund Available?
-            </span>
-            <YesNoSwitch
-              checked={formState.isRefundable}
-              onCheckedChange={(value) => {
-                updateForm("isRefundable", Boolean(value));
-              }}
-            />
-          </div>
+          {resolvedEventType !== "waitlist" && (
+            <div className="w-full flex items-center justify-end gap-3 pt-1">
+              <span className="font-bold text-xs sm:text-sm text-primary">
+                Is Refund Available?
+              </span>
+              <YesNoSwitch
+                checked={formState.isRefundable}
+                onCheckedChange={(value) => {
+                  updateForm("isRefundable", Boolean(value));
+                }}
+              />
+            </div>
+          )}
         </FormContent >
         <FormFooter>
           <Button

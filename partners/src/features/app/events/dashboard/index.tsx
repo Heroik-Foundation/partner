@@ -68,6 +68,7 @@ const EventDashboard = () => {
           title: "Event Dashboard",
           position: "inline",
         }}
+        previousButtonRoute={`/app/events/${id}`}
       />
       {!stats && <Fallback />}
       {stats && id && (

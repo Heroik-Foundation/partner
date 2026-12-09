@@ -23,6 +23,13 @@ export interface EventOptionsModalProps {
   onContinue: (selection: OptionsSelectionState) => void;
 }
 
+const DEFAULT_SELECTION: OptionsSelectionState = {
+  donation: false,
+  foodMenu: false,
+  product: false,
+  headliner: false,
+};
+
 export const EventOptionsModal: React.FC<EventOptionsModalProps> = ({
   open,
   onOpenChange,
@@ -32,25 +39,22 @@ export const EventOptionsModal: React.FC<EventOptionsModalProps> = ({
   const { formState, updateForm } = useEventFormStore();
 
   const [selection, setSelection] = useState<OptionsSelectionState>(() => ({
-    donation:
-      formState.optionsSelection?.donation ??
-      Boolean(formState.fundRaiser?.recipientCharities?.length ?? true),
-    foodMenu:
-      formState.optionsSelection?.foodMenu ??
-      Boolean(formState.foodMenu?.enabled ?? true),
-    product:
-      formState.optionsSelection?.product ??
-      Boolean(formState.products?.length ?? false),
-    headliner:
-      formState.optionsSelection?.headliner ??
-      Boolean(formState.headliners?.length ?? true),
+    donation: formState.optionsSelection?.donation ?? false,
+    foodMenu: formState.optionsSelection?.foodMenu ?? false,
+    product: formState.optionsSelection?.product ?? false,
+    headliner: formState.optionsSelection?.headliner ?? false,
   }));
 
   useEffect(() => {
-    if (formState.optionsSelection) {
-      setSelection(formState.optionsSelection);
+    if (open) {
+      setSelection({
+        donation: formState.optionsSelection?.donation ?? DEFAULT_SELECTION.donation,
+        foodMenu: formState.optionsSelection?.foodMenu ?? DEFAULT_SELECTION.foodMenu,
+        product: formState.optionsSelection?.product ?? DEFAULT_SELECTION.product,
+        headliner: formState.optionsSelection?.headliner ?? DEFAULT_SELECTION.headliner,
+      });
     }
-  }, [formState.optionsSelection]);
+  }, [open, formState.optionsSelection]);
 
   const handleToggle = (key: keyof OptionsSelectionState, val: boolean) => {
     const updated = { ...selection, [key]: val };
@@ -71,12 +75,12 @@ export const EventOptionsModal: React.FC<EventOptionsModalProps> = ({
   };
 
   const modalBody = (
-    <div className="w-full flex flex-col justify-between pt-2">
-      {/* List with top and bottom dividers */}
-      <div className="w-full divide-y divide-zinc-200 border-t border-zinc-200">
+    <div className="w-full flex flex-col max-h-[78vh] sm:max-h-none pt-3">
+      {/* Scrollable options list on small mobile screens */}
+      <div className="w-full overflow-y-auto divide-y divide-zinc-200 border-t border-b border-zinc-200">
         {/* Option 1: Donation */}
-        <div className="flex items-center py-2 justify-between py-4.5 gap-4">
-          <span className=" text-sm sm:text-base text-primary leading-snug">
+        <div className="flex items-center justify-between py-4 gap-3">
+          <span className="font-bold text-sm sm:text-base text-primary leading-snug pr-2">
             Would You Like To Add Donation To This Event?
           </span>
           <YesNoSwitch
@@ -86,8 +90,8 @@ export const EventOptionsModal: React.FC<EventOptionsModalProps> = ({
         </div>
 
         {/* Option 2: Food Menu */}
-        <div className="flex items-center py-2 justify-between py-4.5 gap-4">
-          <span className=" text-sm sm:text-base text-primary leading-snug">
+        <div className="flex items-center justify-between py-4 gap-3">
+          <span className="font-bold text-sm sm:text-base text-primary leading-snug pr-2">
             Would you like to add Food Menu to this event?
           </span>
           <YesNoSwitch
@@ -97,8 +101,8 @@ export const EventOptionsModal: React.FC<EventOptionsModalProps> = ({
         </div>
 
         {/* Option 3: Product */}
-        <div className="flex items-center py-2 justify-between py-4.5 gap-4">
-          <span className=" text-sm sm:text-base text-primary leading-snug">
+        <div className="flex items-center justify-between py-4 gap-3">
+          <span className="font-bold text-sm sm:text-base text-primary leading-snug pr-2">
             Would you like to Add a Product?
           </span>
           <YesNoSwitch
@@ -108,8 +112,8 @@ export const EventOptionsModal: React.FC<EventOptionsModalProps> = ({
         </div>
 
         {/* Option 4: Headliner */}
-        <div className="flex items-center py-2 justify-between py-4.5 gap-4">
-          <span className=" text-sm sm:text-base text-primary leading-snug">
+        <div className="flex items-center justify-between py-4 gap-3">
+          <span className="font-bold text-sm sm:text-base text-primary leading-snug pr-2">
             Would you like to Add Headliner?
           </span>
           <YesNoSwitch
@@ -117,18 +121,17 @@ export const EventOptionsModal: React.FC<EventOptionsModalProps> = ({
             onCheckedChange={(val) => handleToggle("headliner", val)}
           />
         </div>
-        <div className="border-b border-zinc-200" />
       </div>
 
-      {/* Spacing & Bottom Button matching image */}
-      <div className="pt-24 sm:pt-32 pb-3 w-full">
+      {/* Bottom Action Button */}
+      <div className="pt-8 sm:pt-16 pb-2 w-full shrink-0">
         <button
           type="button"
           onClick={handleSubmit}
-          className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-base flex items-center py-2 justify-center gap-3 hover:bg-primary/95 active:scale-[0.99] transition-all cursor-pointer shadow-md"
+          className="w-full h-13 sm:h-14 rounded-2xl bg-primary text-white font-bold text-sm sm:text-base flex items-center justify-center gap-3 hover:bg-primary/95 active:scale-[0.99] transition-all cursor-pointer shadow-md"
         >
           <span>Save & continue</span>
-          <span className="flex items-center py-2 justify-center w-6 h-6 rounded-full bg-white text-primary shrink-0 shadow-xs">
+          <span className="flex items-center justify-center w-6 h-6 rounded-full bg-white text-primary shrink-0 shadow-xs">
             <ArrowRight size={15} strokeWidth={2.75} />
           </span>
         </button>
@@ -149,7 +152,7 @@ export const EventOptionsModal: React.FC<EventOptionsModalProps> = ({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="px-6 pb-6 pt-2 rounded-t-[32px] bg-white border-t border-zinc-200">
+      <DrawerContent className="px-5 pb-6 pt-2 max-h-[90vh] rounded-t-[28px] bg-white border-t border-zinc-200">
         <DrawerTitle className="sr-only">Event Options</DrawerTitle>
         {modalBody}
       </DrawerContent>
@@ -171,7 +174,7 @@ export const EventOptionsSelection: React.FC<EventOptionsSelectionProps> = ({
   return (
     <EventOptionsModal
       open={open}
-      onOpenChange={onOpenChange || (() => { })}
+      onOpenChange={onOpenChange || (() => {})}
       onContinue={onContinue}
     />
   );

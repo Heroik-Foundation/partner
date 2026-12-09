@@ -46,9 +46,9 @@ export const Highlight = (props: HighlightProps) => {
   const hasAttendees = (members || 0) > 0;
 
   return (
-    <div className="w-full">
-      {/* Hero Banner Image with Floating Controls */}
-      <div className="relative w-full h-72 sm:h-80 md:h-96 rounded-b-3xl overflow-hidden bg-zinc-900 shadow-sm">
+    <div className=" lg:w-[92%] lg:max-w-lg lg:mx-auto space-y-4">
+      {/* Rounded Event Image Card with Floating Controls */}
+      <div className="relative w-full h-56 sm:h-68 md:h-72 rounded-2xl overflow-hidden bg-zinc-900 shadow-sm">
         <img
           className="w-full h-full object-cover"
           src={imageURL}
@@ -56,22 +56,22 @@ export const Highlight = (props: HighlightProps) => {
         />
 
         {/* Floating Top Bar: Back Button + Scan Tickets & Share */}
-        <div className="absolute top-5 left-5 right-5 flex items-center justify-between gap-2 z-20">
+        <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 z-20">
           <Link
             to={backRoute}
-            className="w-10 h-10 rounded-xl bg-white text-primary shadow-md flex items-center justify-center hover:bg-white/95 active:scale-95 transition-all"
+            className="w-9 h-9 rounded-xl bg-white text-primary shadow-md flex items-center justify-center hover:bg-white/95 active:scale-95 transition-all"
             title="Back"
           >
-            <ChevronLeft size={22} strokeWidth={2.5} />
+            <ChevronLeft size={20} strokeWidth={2.5} />
           </Link>
 
           <div className="flex items-center gap-2">
             <Link
               to="/app/tickets/scan"
-              className="h-10 px-4 rounded-xl bg-white text-primary font-extrabold text-xs sm:text-sm shadow-md inline-flex items-center gap-2 hover:bg-white/95 active:scale-95 transition-all"
+              className="h-9 px-3.5 rounded-xl bg-white text-primary font-extrabold text-xs sm:text-sm shadow-md inline-flex items-center gap-2 hover:bg-white/95 active:scale-95 transition-all"
             >
               <span>Scan Tickets</span>
-              <QrCode size={16} strokeWidth={2.25} />
+              <QrCode size={15} strokeWidth={2.25} />
             </Link>
 
             <ShareDialog
@@ -83,10 +83,10 @@ export const Highlight = (props: HighlightProps) => {
                 <Button
                   type="button"
                   size="icon"
-                  className="w-10 h-10 rounded-xl bg-white text-primary shadow-md hover:bg-white/95 active:scale-95"
+                  className="w-9 h-9 rounded-xl bg-white text-primary shadow-md hover:bg-white/95 active:scale-95"
                   title="Share event"
                 >
-                  <Share2 size={17} />
+                  <Share2 size={16} />
                 </Button>
               }
             />
@@ -94,8 +94,8 @@ export const Highlight = (props: HighlightProps) => {
         </div>
       </div>
 
-      {/* Overlapping Floating Event Card */}
-      <div className="relative z-10 -mt-16 mx-auto w-[92%] max-w-lg bg-white text-primary rounded-3xl p-5 shadow-xl border border-zinc-100 space-y-3">
+      {/* Event Details Card below the image */}
+      <div className="w-full bg-white text-primary rounded-2xl p-5 shadow-sm border border-zinc-100 space-y-3">
         <h1 className="font-extrabold text-base sm:text-lg first-letter:uppercase leading-tight">
           {title}
         </h1>

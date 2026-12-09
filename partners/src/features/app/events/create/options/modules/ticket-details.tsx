@@ -321,21 +321,14 @@ export const TicketEventDetails = ({ ticketStateContext: _ticketStateContext }: 
 
       {(activeTicket.priceType === "paid" || (activeTicket.ticketPrice ?? 0) > 0) && (
         <>
-          <div className="flex items-center space-x-5">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5 w-full">
             <FormField>
-              <Label className="sm:hidden">Enter Promo Code</Label>
+              <Label>Enter Promo Code</Label>
               <InputWithPrefixSuffix
                 required={
                   formState.promoCode?.discount !== undefined &&
                   String(formState.promoCode?.discount) !== "" &&
                   String(formState.promoCode?.discount) !== "0"
-                }
-                prefixItem={
-                  <div className="bg-primary h-full py-1.5 px-2.5 rounded-md hidden sm:block">
-                    <span className="text-white text-xs font-extrabold">
-                      Enter Promo Code
-                    </span>
-                  </div>
                 }
                 value={formState.promoCode?.code || ""}
                 onChange={({ target }) => {
@@ -348,18 +341,11 @@ export const TicketEventDetails = ({ ticketStateContext: _ticketStateContext }: 
               />
             </FormField>
             <FormField>
-              <Label className="sm:hidden">Promo Discount</Label>
+              <Label>Promo Discount</Label>
               <InputWithPrefix
                 required={
                   formState.promoCode?.code !== undefined &&
                   String(formState.promoCode?.code) !== ""
-                }
-                prefixItem={
-                  <div className="bg-primary h-full py-1.5 px-2.5 rounded-md hidden sm:block">
-                    <span className="text-white text-xs font-extrabold">
-                      Promo Discount
-                    </span>
-                  </div>
                 }
                 suffixItem={<span className="font-bold text-primary/50">%</span>}
                 type="text"

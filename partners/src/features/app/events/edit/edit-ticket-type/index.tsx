@@ -17,7 +17,12 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useUpdateEventTicketTypeForm } from "./hooks/logic";
 import { calculateFees, formatter } from "./helper/fees";
 import { Button } from "@/modules/ui/button";
-import { useEditEventTicketMutation } from "./hooks/mutation";
+import {
+  useEditEventTicketMutation,
+  useAddPromoCodeMutation,
+  useRemovePromoCodeMutation,
+} from "./hooks/mutation";
+import { InputWithPrefix, InputWithPrefixSuffix } from "@/features/app/global/form";
 import { convertDateTimeInputToISOString } from "@/helpers/time";
 import { cn } from "@/lib/utils";
 import { useCurrencyStore } from "@/stores/currency";
@@ -25,7 +30,7 @@ import { useCurrencyQuoteQuery } from "@/features/app/global/hooks/query";
 import { convertGbpTo } from "@/helpers/text";
 import { CurrencySelect } from "@/modules/units/form/currency";
 import { useUpdateEventMutation } from "../hooks/mutation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import MarkdownEditor from "@/modules/ui/markdown-editor";
 import { DatePicker, formatDateToISO } from "@/modules/ui/date-picker";
 import { TicketQuantitySelect } from "@/modules/units/form/ticket-quantity";
@@ -54,7 +59,22 @@ const EditTicketType = () => {
     formState,
     updateFormField,
     absorbFees,
+    event,
   } = useUpdateEventTicketTypeForm({ id, ticketTypeId });
+
+  const existingPromo = event?.promoCodes?.[0];
+  const [promoCode, setPromoCode] = useState("");
+  const [promoDiscount, setPromoDiscount] = useState<number>(0);
+
+  useEffect(() => {
+    if (existingPromo) {
+      setPromoCode(existingPromo.code || "");
+      setPromoDiscount(Number(existingPromo.discount || 0));
+    }
+  }, [existingPromo?.code, existingPromo?.discount]);
+
+  const addPromoMutation = useAddPromoCodeMutation(String(id || ""));
+  const removePromoMutation = useRemovePromoCodeMutation(String(id || ""));
 
   const handleSignUpLimitChange = (value: number) => {
 
@@ -110,9 +130,10 @@ const EditTicketType = () => {
   });
 
   const hasCurrencyChanged = currency !== selectedCurrency.value;
-  const isUpdatingFields = hasCurrencyChanged
-    ? isPending || isUpdatingEvent
-    : isPending;
+  const isUpdatingFields =
+    (hasCurrencyChanged ? isPending || isUpdatingEvent : isPending) ||
+    addPromoMutation.isPending ||
+    removePromoMutation.isPending;
 
   useEffect(() => {
     if (isSuccess)
@@ -152,7 +173,42 @@ const EditTicketType = () => {
           </FormField>
 
           {ticketPrice > 0 && (
-            <div className="w-full px-3 py-4 bg-primary/10 rounded-xl text-primary space-y-4">
+            <>
+              <div className="grid grid-cols-2 gap-3 sm:gap-5 w-full">
+                <FormField>
+                  <Label>Enter Promo Code</Label>
+                  <InputWithPrefixSuffix
+                    value={promoCode}
+                    onChange={({ target }) => setPromoCode(target.value)}
+                    placeholder="HSIK3XXX"
+                  />
+                </FormField>
+                <FormField>
+                  <Label>Promo Discount</Label>
+                  <InputWithPrefix
+                    suffixItem={
+                      <span className="font-bold text-primary/50">%</span>
+                    }
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    maxLength={3}
+                    value={promoDiscount ? String(promoDiscount) : ""}
+                    onChange={({ target }) => {
+                      if (target.value === "") {
+                        setPromoDiscount(0);
+                        return;
+                      }
+                      const numericValue = target.value.replace(/[^0-9]/g, "");
+                      let num = Number(numericValue);
+                      if (num > 100) num = 100;
+                      setPromoDiscount(num);
+                    }}
+                  />
+                </FormField>
+              </div>
+
+              <div className="w-full px-3 py-4 bg-primary/10 rounded-xl text-primary space-y-4">
               <div className="flex items-end justify-end w-full">
                 <img src={infoIcon} alt="" className="w-fit" />
               </div>
@@ -205,6 +261,7 @@ const EditTicketType = () => {
                 <Switch checked={absorbFees} disabled />
               </div>
             </div>
+            </>
           )}
 
           <FormField>
@@ -303,11 +360,29 @@ const EditTicketType = () => {
         </FormContent>
         <FormFooter>
           <Button
-            onClick={() => {
+            onClick={async () => {
               mutate();
 
               if (currency !== selectedCurrency.value) {
                 updateEvent();
+              }
+
+              const trimmedCode = promoCode.trim();
+              const prevCode = existingPromo?.code?.trim() || "";
+              const prevDiscount = Number(existingPromo?.discount || 0);
+
+              if (trimmedCode && promoDiscount > 0) {
+                if (trimmedCode !== prevCode || promoDiscount !== prevDiscount) {
+                  if (prevCode && prevCode !== trimmedCode) {
+                    await removePromoMutation.mutateAsync(prevCode);
+                  }
+                  await addPromoMutation.mutateAsync({
+                    code: trimmedCode,
+                    discount: promoDiscount,
+                  });
+                }
+              } else if (!trimmedCode && prevCode) {
+                await removePromoMutation.mutateAsync(prevCode);
               }
             }}
             isPending={isUpdatingFields}
