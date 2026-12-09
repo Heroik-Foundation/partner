@@ -236,7 +236,7 @@ export const TrackProductAndMeal = ({
               })
             ) : (
               <div className="p-6">
-                <ItemNotFound message="No meal selections found for this event" />
+                <ItemNotFound message="No meal selections found" />
               </div>
             )}
           </div>

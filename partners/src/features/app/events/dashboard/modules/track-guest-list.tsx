@@ -85,7 +85,7 @@ export const TrackGuestList = ({ eventName, onBack }: TrackGuestListProps) => {
                 <h4 className="font-extrabold text-sm text-primary truncate">
                   {guest.name}
                 </h4>
-                <p className="text-[11px] sm:text-xs font-medium text-zinc-600 truncate">
+                <p className="text-[11px] sm:text-xs font-medium text-zinc-600">
                   {guest.date} | {displayEventName} | Ticket - {guest.tickets}
                 </p>
               </div>
