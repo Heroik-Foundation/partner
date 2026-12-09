@@ -67,7 +67,7 @@ const Home = () => {
             className="h-14 rounded-xl bg-accent w-full p-2 flex items-center justify-center space-x-1.5 text-xs font-extrabold text-white"
           >
             <LayoutGridIcon strokeWidth={1.7} size={18} />
-            <span>view CRM</span>
+            <span>View CRM</span>
           </a>
         )}
         {!isDev && (

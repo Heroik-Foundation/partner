@@ -43,7 +43,7 @@ export const Sidebar = () => {
                 className="h-12 rounded-xl bg-accent w-full p-2 flex items-center justify-center space-x-1.5 text-xs font-extrabold text-white"
               >
                 <LayoutGrid strokeWidth={1.7} size={18} />
-                <span>View Creator Dashboard</span>
+                <span>View</span>
               </a>
             )}
             {!isDev && (
@@ -52,7 +52,7 @@ export const Sidebar = () => {
                 className="h-12 rounded-xl bg-accent w-full p-2 flex items-center justify-center space-x-1.5 text-xs font-extrabold text-white"
               >
                 <LayoutGrid strokeWidth={1.7} size={18} />
-                <span>View Creator Dashboard</span>
+                <span>View</span>
               </Link>
             )}
 
