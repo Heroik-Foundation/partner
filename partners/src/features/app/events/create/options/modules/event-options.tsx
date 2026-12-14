@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/modules/ui/dialog";
 import { useMediaQuery } from "@/hooks/media-query";
+import { Button } from "@/modules/ui/button";
 
 export interface EventOptionsModalProps {
   open: boolean;
@@ -124,17 +125,25 @@ export const EventOptionsModal: React.FC<EventOptionsModalProps> = ({
       </div>
 
       {/* Bottom Action Button */}
-      <div className="pt-8 sm:pt-16 pb-2 w-full shrink-0">
-        <button
-          type="button"
+      <div className="pt-8 sm:pt-16 pb-2 w-full ">
+
+        <Button
           onClick={handleSubmit}
-          className="w-full h-13! sm:h-14! rounded-2xl bg-primary text-white font-bold text-sm sm:text-base flex items-center justify-center gap-3 hover:bg-primary/95 active:scale-[0.99] transition-all cursor-pointer shadow-md"
+          className="w-full"
+          size={"lg"}
         >
+
           <span>Save & continue</span>
-          <span className="flex items-center justify-center w-6 h-6 rounded-full bg-white text-primary shrink-0 shadow-xs">
+          <span className="flex items-center justify-center w-6 h-6 rounded-full bg-white text-primary shadow-xs">
             <ArrowRight size={15} strokeWidth={2.75} />
           </span>
-        </button>
+        </Button>
+        {/* <button
+          type="button"
+          onClick={handleSubmit}
+          className="w-full min-h-13 rounded-2xl bg-primary text-white font-bold text-sm sm:text-base flex items-center justify-center gap-3 hover:bg-primary/95 active:scale-[0.99] transition-all cursor-pointer shadow-md"
+        >
+        </button> */}
       </div>
     </div>
   );

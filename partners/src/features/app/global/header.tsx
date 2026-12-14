@@ -52,7 +52,7 @@ export const Header = (props: HeaderProps) => {
           callback={previousRouteCallback}
         />
         {position === "inline" && (
-          <div className="font-black text-primary text-base font-axiforma absolute inset-0 flex items-center justify-center">
+          <div className="font-black text-primary text-base font-axiforma absolute inset-0 flex items-center justify-center pointer-events-none">
             <span>{title}</span>
           </div>
         )}

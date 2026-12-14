@@ -53,21 +53,29 @@ export const getInitialEventState = (eventData: Event | null | undefined) => {
       "",
   };
 
-  const isOnlineEvent = eventData.meetingLink ? true : false;
+  const isHybrid = Boolean(eventData.meetingLink && eventData.address);
+  const isOnlineEvent = Boolean(eventData.meetingLink && !eventData.address);
+  const eventType =
+    eventData.eventType ||
+    (isHybrid ? "hybrid" : isOnlineEvent ? "online" : "in-person");
 
-  const locationData = eventData.meetingLink
-    ? { meetingLink: eventData.meetingLink }
-    : {
-        address: eventData.address || "",
-        longitude,
-        latitude,
-      };
+  const locationData = {
+    ...(eventData.meetingLink ? { meetingLink: eventData.meetingLink } : {}),
+    ...(eventData.address
+      ? {
+          address: eventData.address,
+          longitude,
+          latitude,
+        }
+      : {}),
+  };
 
   return {
     absorbFees: Boolean(eventData?.absorbFees),
     name: eventData?.name || "",
     description: eventData?.description || "",
     ...locationData,
+    eventType,
     isOnlineEvent,
 
     category,

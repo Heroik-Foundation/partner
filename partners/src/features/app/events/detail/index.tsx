@@ -156,9 +156,8 @@ const EventDetail = () => {
         members={membersList.length}
         date={event.endTime}
         avatars={avatars}
-        {...(event.meetingLink
-          ? { meetingLink: event.meetingLink || "" }
-          : { location: event.address || "" })}
+        {...(event.meetingLink ? { meetingLink: event.meetingLink } : {})}
+        {...(event.address ? { location: event.address } : {})}
       />
 
       <div className=" lg:w-[92%] lg:max-w-lg lg:mx-auto space-y-6 mt-6">

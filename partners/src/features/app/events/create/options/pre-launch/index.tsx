@@ -1,7 +1,7 @@
 import { useEventFormStore, HeadlinerState } from "@/features/app/global/hooks/logic";
 import { convertDateTimeInputToISOString, formatISODate } from "@/helpers/time";
 import { decimalFormatter } from "@/helpers/text";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useCallback, useState } from "react";
 import { Publish } from "./modules/publish";
 import { HeadlinerModal } from "./modules/headliner-modal";
@@ -17,7 +17,15 @@ import {
     ChevronRight,
     Eye,
     Plus,
+    Globe,
+    Edit3,
+    Video,
 } from "lucide-react";
+import { ActionDialog } from "@/modules/units/page/action";
+import { Button } from "@/modules/ui/button";
+import { extractMeetingLink } from "@/helpers/text";
+import { cn } from "@/lib/utils";
+import { MarkdownPreview } from "@/modules/ui/markdown-preview";
 
 export const PreLaunch = () => {
     const { selectedCurrency } = useCurrencyStore();
@@ -142,88 +150,173 @@ export const PreLaunch = () => {
         (org) => org.trim().length > 0,
     );
 
+    const isHybrid = Boolean(formState.address && formState.meetingLink);
+
     return (
-        <div className="min-h-screen pb-36 bg-zinc-50/50">
-            {/* Top Banner Image with Floating Back Button (Matches Image 1) */}
-            <div className="relative w-full h-80 sm:h-96 rounded-b-3xl overflow-hidden bg-zinc-900 shadow-sm">
-                <img
-                    src={thumbnailUrl || "/image/input-preview.jpg"}
-                    alt={formState.name}
-                    className="w-full h-full object-cover"
-                />
-                {/* Floating Back Button on top left */}
-                <button
-                    type="button"
-                    onClick={() => {
-                        if (formState.eventType === "waitlist") {
-                            navigate({ to: "/app/events/create" });
-                            return;
-                        }
-                        navigate({
-                            to: "/app/events/create/options",
-                            search: { step: 4 },
-                        });
-                    }}
-                    className="absolute top-6 left-6 w-10 h-10 rounded-xl bg-white text-primary shadow-md flex items-center justify-center hover:bg-white/95 active:scale-95 transition-all z-20 cursor-pointer"
-                    title="Back"
-                >
-                    <ChevronLeft size={22} strokeWidth={2.5} />
-                </button>
-            </div>
+        <div className="min-h-screen pb-36 bg-zinc-50/40">
+            {/* Hero Image Card + Event Details Card (Matches Event Detail Page) */}
+            <div className="w-[92%] max-w-lg mx-auto pt-4 space-y-4">
+                {/* Rounded Event Image Card with Floating Controls */}
+                <div className="relative w-full h-56 sm:h-68 md:h-72 rounded-2xl overflow-hidden bg-zinc-900 shadow-sm">
+                    <img
+                        src={thumbnailUrl || "/image/input-preview.jpg"}
+                        alt={formState.name}
+                        className="w-full h-full object-cover"
+                    />
 
-            {/* Overlapping Floating Event Card (Matches Image 1) */}
-            <div className="relative z-10 -mt-16 mx-auto w-[92%] max-w-lg bg-white rounded-3xl p-5 shadow-xl border border-zinc-100 space-y-3">
-                <h2 className="text-base sm:text-lg font-extrabold text-primary leading-tight">
-                    {formState.name}
-                </h2>
+                    {/* Floating Top Bar: Back Button & Edit Button */}
+                    <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 z-20">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (formState.eventType === "waitlist") {
+                                    navigate({ to: "/app/events/create" });
+                                    return;
+                                }
+                                navigate({
+                                    to: "/app/events/create/options",
+                                    search: { step: 99 },
+                                });
+                            }}
+                            className="w-9 h-9 rounded-xl bg-white text-primary shadow-md flex items-center justify-center hover:bg-white/95 active:scale-95 transition-all cursor-pointer"
+                            title="Back"
+                        >
+                            <ChevronLeft size={20} strokeWidth={2.5} />
+                        </button>
 
-                <div className="flex items-center gap-2 text-xs font-semibold text-zinc-700">
-                    <MapPin size={16} className="text-primary shrink-0" />
-                    <span className="truncate">
-                        {formState.eventType === "hybrid"
-                            ? `${formState.address || "Location TBD"} • Online`
-                            : formState.meetingLink
-                              ? "Online Event"
-                              : formState.address || "Location TBD"}
-                    </span>
-                </div>
-
-                <div className="flex items-center justify-between text-xs font-semibold text-zinc-700">
-                    <div className="flex items-center gap-1.5">
-                        <Calendar size={15} className="text-primary shrink-0" />
-                        <span>{relativeDate}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                        <Clock size={15} className="text-primary shrink-0" />
-                        <span>{relativeTime}</span>
+                        <Link
+                            to="/app/events/create"
+                            className="h-9 px-3.5 rounded-xl bg-white text-primary font-extrabold text-xs sm:text-sm shadow-md inline-flex items-center gap-1.5 hover:bg-white/95 active:scale-95 transition-all"
+                            title="Edit event details"
+                        >
+                            <Edit3 size={14} strokeWidth={2.25} />
+                            <span>Edit Details</span>
+                        </Link>
                     </div>
                 </div>
 
-                {formState.eventType !== "waitlist" && (
-                    <div className="pt-2 border-t border-zinc-100 flex items-center justify-center gap-2 text-xs font-extrabold text-primary">
-                        <Ticket size={16} className="text-primary shrink-0" />
-                        <span>
-                            {totalTickets > 0
-                                ? `${totalTickets} Tickets Available`
-                                : "Tickets Available"}
-                        </span>
+                {/* Event Details Card below the image */}
+                <div className="w-full bg-white text-primary rounded-2xl p-5 shadow-sm border border-zinc-100 space-y-3">
+                    <h1 className="font-extrabold text-base sm:text-lg first-letter:uppercase leading-tight">
+                        {formState.name}
+                    </h1>
+
+                    {isHybrid ? (
+                        <div className="space-y-2">
+                            <div className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-primary">
+                                <MapPin
+                                    size={16}
+                                    className="fill-primary stroke-white shrink-0 mt-0.5"
+                                />
+                                <span className="leading-snug">{formState.address}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-primary">
+                                    <Globe size={16} className="stroke-primary shrink-0" />
+                                    <span>Online</span>
+                                </div>
+                                <ActionDialog
+                                    title="Meeting Details"
+                                    description={`${formState.meetingLink}`}
+                                    trigger={
+                                        <Button size="sm" variant="accent" className="w-fit shrink-0">
+                                            <Video size={14} /> View Details
+                                        </Button>
+                                    }
+                                    callback={{
+                                        fn: () => {
+                                            const safeUrl = extractMeetingLink(formState.meetingLink || "");
+                                            window.open(safeUrl, "_blank", "noopener,noreferrer");
+                                        },
+                                        title: "Open Link",
+                                    }}
+                                />
+                            </div>
+                        </div>
+                    ) : (
+                        <div
+                            className={cn(
+                                formState.meetingLink && "flex items-center justify-between gap-2",
+                            )}
+                        >
+                            <div className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-primary">
+                                <MapPin
+                                    size={16}
+                                    className="fill-primary stroke-white shrink-0 mt-0.5"
+                                />
+                                <span className="leading-snug">
+                                    {formState.meetingLink
+                                        ? "Online"
+                                        : formState.address
+                                          ? formState.address
+                                          : "Location TBD"}
+                                </span>
+                            </div>
+
+                            {formState.meetingLink && (
+                                <ActionDialog
+                                    title="Meeting Details"
+                                    description={`${formState.meetingLink}`}
+                                    trigger={
+                                        <Button size="sm" variant="accent" className="w-fit shrink-0">
+                                            <Video size={14} /> View Details
+                                        </Button>
+                                    }
+                                    callback={{
+                                        fn: () => {
+                                            const safeUrl = extractMeetingLink(formState.meetingLink || "");
+                                            window.open(safeUrl, "_blank", "noopener,noreferrer");
+                                        },
+                                        title: "Open Link",
+                                    }}
+                                />
+                            )}
+                        </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold text-primary">
+                        <div className="flex items-center gap-1.5">
+                            <Calendar
+                                size={16}
+                                className="fill-primary stroke-white shrink-0"
+                            />
+                            <span>{relativeDate || "TBD"}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                            <Clock size={16} className="fill-primary stroke-white shrink-0" />
+                            <span>{relativeTime || "TBD"}</span>
+                        </div>
                     </div>
-                )}
+
+                    {formState.eventType !== "waitlist" && (
+                        <div className="pt-1 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold text-primary">
+                            <Ticket size={16} className="fill-primary stroke-white shrink-0" />
+                            <span>
+                                {totalTickets > 0
+                                    ? `${totalTickets} Tickets Available`
+                                    : "Tickets Available"}
+                            </span>
+                        </div>
+                    )}
+                </div>
             </div>
 
             {/* Content Sections */}
-            <div className="space-y-6 mt-6">
-                {/* About Event Badge & Description (Matches Image 1) */}
-                <div className="flex flex-col items-center text-center space-y-2 px-4">
-                    <span className="px-3.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-extrabold inline-block">
-                        About Event
-                    </span>
-                    <p className="text-xs sm:text-sm font-semibold text-primary leading-relaxed text-center px-4 max-w-md mx-auto whitespace-pre-line">
-                        {formState.description}
-                    </p>
+            <div className="w-[92%] max-w-lg mx-auto space-y-6 mt-6">
+                {/* About Event Badge & Description (Matches Event Detail Page) */}
+                <div className="space-y-2.5 text-center px-2">
+                    <div className="flex items-center justify-center">
+                        <h5 className="text-xs px-3.5 py-1 rounded-lg bg-primary/15 text-primary font-extrabold inline-flex">
+                            About Event
+                        </h5>
+                    </div>
+                    <MarkdownPreview
+                        content={formState.description || ""}
+                        className="text-center text-xs sm:text-sm font-semibold text-primary leading-relaxed max-w-md mx-auto"
+                    />
                 </div>
 
-                {/* Charity Partners Badge & Button */}
+                {/* Charity Partners Badge & Button (Untouched design + modal edit) */}
                 {formState.eventType !== "waitlist" && (
                     <div className="flex flex-col items-center text-center space-y-2.5 px-4">
                         <span className="px-3.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-extrabold inline-block">
@@ -251,9 +344,9 @@ export const PreLaunch = () => {
                     </div>
                 )}
 
-                {/* Lineup Section (Matches Image 1) */}
+                {/* Lineup Section (Matches Event Detail Page, clickable to view/edit) */}
                 {formState.headliners && formState.headliners.length > 0 && (
-                    <div className="w-[92%] max-w-lg mx-auto space-y-2.5">
+                    <div className="space-y-2.5 w-full">
                         <h3 className="text-base font-extrabold text-primary px-1">
                             Lineup
                         </h3>
@@ -274,6 +367,7 @@ export const PreLaunch = () => {
                                         onClick={() => setSelectedHeadlinerIndex(idx)}
                                         onKeyDown={(e) => {
                                             if (e.key === "Enter" || e.key === " ") {
+                                                e.preventDefault();
                                                 setSelectedHeadlinerIndex(idx);
                                             }
                                         }}
@@ -284,7 +378,7 @@ export const PreLaunch = () => {
                                             alt={headliner.name}
                                             className="w-12 h-12 rounded-xl object-cover shrink-0 bg-zinc-100 border border-zinc-100"
                                         />
-                                        <span className="font-extrabold text-sm text-primary flex-1">
+                                        <span className="font-extrabold text-sm text-primary flex-1 truncate">
                                             {headliner.name}
                                         </span>
                                         <ChevronRight
@@ -298,31 +392,64 @@ export const PreLaunch = () => {
                     </div>
                 )}
 
-                {/* Tickets Available Section (Matches Image 1) */}
+                {/* Tickets Available Section (Matches Event Detail Page + Edit link) */}
                 {tickets.length > 0 && (
-                    <div className="w-[92%] max-w-lg mx-auto space-y-2">
-                        <span className="px-3.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-extrabold inline-block">
+                    <div className="flex flex-col items-center justify-center space-y-5 w-full">
+                        <h5 className="text-sm px-2.5 py-1 rounded-lg bg-primary/15 text-primary font-extrabold inline-flex w-fit">
                             Tickets Available
-                        </span>
-                        <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-xs space-y-3 divide-y divide-zinc-100">
+                        </h5>
+
+                        <ul className="w-full space-y-3">
                             {tickets.map((ticket, idx) => (
-                                <div key={idx} className={idx > 0 ? "pt-3 space-y-0.5" : "space-y-0.5"}>
-                                    <h4 className="text-xs font-bold text-primary">
-                                        {ticket.ticketType} Ticket
-                                    </h4>
-                                    <p className="text-base font-extrabold text-primary">
-                                        {selectedCurrency.symbol}
-                                        {decimalFormatter.format(ticket.ticketPrice)}
-                                    </p>
-                                </div>
+                                <li
+                                    key={idx}
+                                    className="text-primary bg-white flex flex-col space-y-3 w-full p-4 shadow rounded-lg"
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <div className="space-y-2">
+                                            <h5 className="first-letter:uppercase text-xs font-semibold">
+                                                {ticket.ticketType} Tickets
+                                            </h5>
+                                            <h2 className="font-extrabold text-base">
+                                                {selectedCurrency.symbol}
+                                                {decimalFormatter.format(ticket.ticketPrice)}{" "}
+                                                <span className="text-xs font-semibold">
+                                                    {ticket.signUpLimit > 0
+                                                        ? `${ticket.signUpLimit} Tickets Available`
+                                                        : "Per Ticket"}
+                                                </span>
+                                            </h2>
+                                            {ticket.salesEndDate && (
+                                                <span className="text-xs font-semibold block">
+                                                    Sales End On{" "}
+                                                    {formatISODate(ticket.salesEndDate).date}
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <Link
+                                            to="/app/events/create/options"
+                                            className="p-2 rounded-lg text-primary hover:bg-primary/10 transition-colors shrink-0"
+                                            title="Edit tickets"
+                                        >
+                                            <Edit3 size={18} />
+                                        </Link>
+                                    </div>
+
+                                    {ticket.ticketDetails && (
+                                        <div className="text-xs sm:text-sm font-medium">
+                                            <MarkdownPreview content={ticket.ticketDetails} />
+                                        </div>
+                                    )}
+                                </li>
                             ))}
-                        </div>
+                        </ul>
                     </div>
                 )}
 
-                {/* Products section (if any) */}
+                {/* Products section (Untouched design) */}
                 {formState.products && formState.products.length > 0 && (
-                    <div className="w-[92%] max-w-lg mx-auto space-y-2">
+                    <div className="w-full space-y-2">
                         <span className="px-3.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-extrabold inline-block">
                             Products
                         </span>
@@ -349,11 +476,11 @@ export const PreLaunch = () => {
                     </div>
                 )}
 
-                {/* Food Menu section (if any) */}
+                {/* Food Menu section (Untouched design) */}
                 {formState.foodMenu?.enabled &&
                     formState.foodMenu.categories &&
                     formState.foodMenu.categories.length > 0 && (
-                        <div className="w-[92%] max-w-lg mx-auto space-y-2">
+                        <div className="w-full space-y-2">
                             <span className="px-3.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-extrabold inline-block">
                                 Food Menu
                             </span>
@@ -375,7 +502,7 @@ export const PreLaunch = () => {
                     )}
             </div>
 
-            {/* Headliner Detail & Edit Modal (Matches Image 2) */}
+            {/* Headliner Detail & Edit Modal */}
             <HeadlinerModal
                 open={selectedHeadlinerIndex !== null}
                 onClose={() => setSelectedHeadlinerIndex(null)}

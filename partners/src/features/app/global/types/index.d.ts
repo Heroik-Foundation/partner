@@ -135,23 +135,16 @@ export type Event = {
   ticketing: EventTicketing[];
   recurrence: EventRecurrence;
   isRefundable: boolean;
+  eventType?: "in-person" | "online" | "hybrid" | string;
+  address?: string;
+  loc?: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+  meetingLink?: string;
 
   updatedAt: string;
-} & (
-    | {
-      address: string;
-      loc: {
-        type: "Point";
-        coordinates: [number, number];
-      };
-      meetingLink?: never;
-    }
-    | {
-      meetingLink: string;
-      address?: never;
-      loc?: never;
-    }
-  );
+};
 
 export type Channel = {
   adminType: string;
