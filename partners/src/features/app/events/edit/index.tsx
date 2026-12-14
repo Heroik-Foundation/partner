@@ -105,45 +105,44 @@ const EditEvent = () => {
                         />
                     </FormField>
                     <FormField>
-                        <Label>
-                            {" "}
-                            {formState.isOnlineEvent
-                                ? "Event Meeting Link"
-                                : "Event Venue"}
-                        </Label>
-                        {formState.isOnlineEvent && (
-                            <InputWithPrefix
-                                required
-                                pattern="https://(www\.)?(zoom\.us/j/\d+|meet\.google\.com/[a-zA-Z-]+|teams\.microsoft\.com/l/meetup-join/.+)"
-                                title="Enter a Zoom, Google Meet, or Microsoft Teams meeting link"
-                                value={formState.meetingLink}
-                                onChange={({ target }) => {
-                                    updateForm(
-                                        "meetingLink",
-                                        String(target.value),
-                                    );
-                                }}
-                                prefixItem={
-                                    <Video className="stroke-primary/50" />
-                                }
-                            />
+                        {(formState.isOnlineEvent || formState.meetingLink) && (
+                            <div className="space-y-2">
+                                <Label>Event Meeting Link</Label>
+                                <InputWithPrefix
+                                    required
+                                    title="Enter a valid event URL"
+                                    value={formState.meetingLink || ""}
+                                    onChange={({ target }) => {
+                                        updateForm(
+                                            "meetingLink",
+                                            String(target.value),
+                                        );
+                                    }}
+                                    prefixItem={
+                                        <Video className="stroke-primary/50" />
+                                    }
+                                />
+                            </div>
                         )}
 
                         {formState.address && (
-                            <PlaceAutocomplete
-                                initialValue={{
-                                    address: formState.address,
-                                    lat: formState.latitude || 0,
-                                    lng: formState.longitude || 0,
-                                }}
-                                required
-                                placeholder="Type Event/Address here"
-                                callback={(value) => {
-                                    updateForm("address", value.address);
-                                    updateForm("longitude", value.lng);
-                                    updateForm("latitude", value.lat);
-                                }}
-                            />
+                            <div className="space-y-2 pt-2">
+                                <Label>Event Venue</Label>
+                                <PlaceAutocomplete
+                                    initialValue={{
+                                        address: formState.address,
+                                        lat: formState.latitude || 0,
+                                        lng: formState.longitude || 0,
+                                    }}
+                                    required
+                                    placeholder="Type Event/Address here"
+                                    callback={(value) => {
+                                        updateForm("address", value.address);
+                                        updateForm("longitude", value.lng);
+                                        updateForm("latitude", value.lat);
+                                    }}
+                                />
+                            </div>
                         )}
                     </FormField>
                     <FormField>

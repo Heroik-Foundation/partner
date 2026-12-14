@@ -27,7 +27,6 @@ import { FoodMenuDetails } from "./modules/food-menu-details";
 import { ProductDetails } from "./modules/product-details";
 import { HeadlinerDetails } from "./modules/headliner-details";
 import { useMultistep } from "./hooks/multistep";
-import { useRouteStore } from "@/hooks/router";
 
 interface StepConfig {
     id:
@@ -57,7 +56,6 @@ const CreateEventOptions = () => {
         recalculateTicketIndex,
     } = useEventFormStore();
     const navigate = useNavigate();
-    const { previousPath } = useRouteStore();
 
     const [isCancellationDrawerOpen, setIsCancellationDrawerOpen] =
         useState(false);
@@ -68,9 +66,10 @@ const CreateEventOptions = () => {
     >("creating");
 
     const isNavigatingRef = useRef(false);
+    const handlePreviousStepRef = useRef<() => void>(() => {});
+    const handleNextStepRef = useRef<() => void>(() => {});
 
     const { recurrence, ticketing, currentTicketIndex } = formState;
-    const hasTickets = (ticketing?.length || 0) >= 1;
     const isAddingTicket = currentTicketIndex > 0;
 
     function addAdditionalTickets() {
@@ -144,8 +143,8 @@ const CreateEventOptions = () => {
                 description: "",
                 component: (
                     <FoodMenuDetails
-                        onBack={() => handlePreviousStep()}
-                        onSubmit={() => handleNextStep()}
+                        onBack={() => handlePreviousStepRef.current()}
+                        onSubmit={() => handleNextStepRef.current()}
                     />
                 ),
                 position: "stacked",
@@ -160,8 +159,8 @@ const CreateEventOptions = () => {
                 description: "",
                 component: (
                     <ProductDetails
-                        onBack={() => handlePreviousStep()}
-                        onSubmit={() => handleNextStep()}
+                        onBack={() => handlePreviousStepRef.current()}
+                        onSubmit={() => handleNextStepRef.current()}
                     />
                 ),
                 position: "stacked",
@@ -176,8 +175,8 @@ const CreateEventOptions = () => {
                 description: "",
                 component: (
                     <HeadlinerDetails
-                        onBack={() => handlePreviousStep()}
-                        onSubmit={() => handleNextStep()}
+                        onBack={() => handlePreviousStepRef.current()}
+                        onSubmit={() => handleNextStepRef.current()}
                     />
                 ),
                 position: "stacked",
@@ -201,6 +200,17 @@ const CreateEventOptions = () => {
         setCurrentIndex: setCurrentStepIndex,
         isFirstStep,
     } = useMultistep(steps.map((step) => step.component));
+
+    useEffect(() => {
+        if (stepIndex > steps.length) {
+            if (steps.length <= 3) {
+                setCurrentStepIndex(3);
+                setIsOptionsModalOpen(true);
+            } else {
+                setCurrentStepIndex(steps.length);
+            }
+        }
+    }, [stepIndex, steps.length, setCurrentStepIndex]);
 
     const handleOptionsContinue = useCallback(
         (sel: { donation: boolean; foodMenu: boolean; product: boolean; headliner: boolean }) => {
@@ -373,17 +383,6 @@ const CreateEventOptions = () => {
     }, [stepIndex, steps, recurrence, ticketing, currentTicketIndex]);
 
     const handlePreviousStep = useCallback(() => {
-        if (
-            previousPath &&
-            (previousPath?.includes("pre-launch") ||
-                previousPath === "/app/events/create/pre-launch")
-        ) {
-            navigate({
-                to: "/app/events/create/pre-launch",
-            });
-            return;
-        }
-
         if (isFirstStep) {
             navigate({
                 to: "/app/events/create",
@@ -399,25 +398,16 @@ const CreateEventOptions = () => {
             setCurrentStepIndex(3);
             setIsOptionsModalOpen(true);
         } else {
-            if (
-                !currentStepConfig?.isCustomHeader &&
-                (currentStepConfig?.title !== "Fundraising Details" || !hasTickets)
-            ) {
-                setIsActionDrawerOpen(true);
-            }
             previous();
         }
     }, [
         currentStepConfig?.title,
-        currentStepConfig?.isCustomHeader,
-        hasTickets,
         stepIndex,
         setCurrentStepIndex,
         deleteTicketTier,
         currentTicketIndex,
         previous,
         isFirstStep,
-        previousPath,
         navigate,
     ]);
 
@@ -472,6 +462,14 @@ const CreateEventOptions = () => {
         currentStepConfig?.id,
         currentStepConfig?.isCustomHeader,
     ]);
+
+    useEffect(() => {
+        handlePreviousStepRef.current = handlePreviousStep;
+    }, [handlePreviousStep]);
+
+    useEffect(() => {
+        handleNextStepRef.current = handleNextStep;
+    }, [handleNextStep]);
 
     const handleFormSubmit = useCallback(
         (e: React.FormEvent) => {
@@ -550,7 +548,7 @@ const CreateEventOptions = () => {
         [stepIndex],
     );
 
-    const isTicketStep = currentStepConfig?.title.includes("Ticket");
+    const isTicketStep = currentStepConfig?.title?.includes("Ticket");
     const isCustomStep = Boolean(currentStepConfig?.isCustomHeader);
     const shouldShowDrawer = !isTicketStep && !isCustomStep && isActionDrawerOpen;
 
@@ -582,7 +580,7 @@ const CreateEventOptions = () => {
                 }}
                 previousRouteCallback={handlePreviousStep}
                 addOns={{
-                    content: currentStepConfig.title ===
+                    content: currentStepConfig?.title ===
                         "Ticket Details Preview" && (
                             <div className="absolute top-[96px] left-[calc(100%-12px)] xs:left-[430px]">
                                 <svg

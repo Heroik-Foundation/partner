@@ -141,7 +141,7 @@ export const HeadlinerDetails: React.FC<HeadlinerDetailsProps> = ({
           <button
             type="button"
             onClick={onBack}
-            className="absolute left-0 w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center hover:bg-primary/90 active:scale-95 transition-all cursor-pointer shadow-xs"
+            className="absolute left-0 z-10 w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center hover:bg-primary/90 active:scale-95 transition-all cursor-pointer shadow-xs"
             title="Back"
           >
             <ChevronLeft size={22} />

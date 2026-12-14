@@ -4,11 +4,11 @@ import { UserCircle2Icon } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useConversationsQuery, useUserPropertiesQuery } from "./hooks/query";
 import { useUserNotificationsQuery } from "../notifications/hooks/query";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/modules/ui/popover";
+// import {
+//   Popover,
+//   PopoverContent,
+//   PopoverTrigger,
+// } from "@/modules/ui/popover";
 import { textLimit } from "@/lib/textlimit";
 import { usePermissions } from "@/hooks/use-permissions";
 import { RoleBadge } from "@/modules/units/badge/role-badge";
@@ -52,7 +52,7 @@ export const Header = (props: HeaderProps) => {
           callback={previousRouteCallback}
         />
         {position === "inline" && (
-          <div className="font-black text-primary text-base font-axiforma absolute inset-0 flex items-center justify-center">
+          <div className="font-black text-primary text-base font-axiforma absolute inset-0 flex items-center justify-center pointer-events-none">
             <span>{title}</span>
           </div>
         )}
@@ -141,39 +141,12 @@ export function HomeHeader() {
             Welcome
           </span>
           <div className="flex items-center gap-1.5 flex-wrap">
-            <Popover>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="text-left text-sm md:text-base font-black text-primary font-axiforma truncate cursor-pointer hover:opacity-80 transition-opacity focus:outline-none"
-                  title={displayName}
-                >
-                  {textLimit(displayName, 24) || "Partner"},
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                sideOffset={6}
-                className="w-auto max-w-[280px] sm:max-w-sm p-3 bg-white shadow-lg border border-primary/15 rounded-xl text-primary font-axiforma space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2 border-b border-primary/10 pb-2">
-                  <p className="text-sm font-bold text-primary break-words">
-                    {displayName}
-                  </p>
-                  <RoleBadge role={roleTag} size="sm" />
-                </div>
-                {membership?.user?.email && (
-                  <p className="text-xs text-primary/70 break-all">
-                    {membership.user.email}
-                  </p>
-                )}
-                {user?.name && user.name !== displayName && (
-                  <p className="text-xs text-primary/50">
-                    Organization: <span className="font-semibold text-primary">{user.name}</span>
-                  </p>
-                )}
-              </PopoverContent>
-            </Popover>
+            <p
+              className="text-left text-sm md:text-base font-black text-primary font-axiforma truncate cursor-pointer hover:opacity-80 transition-opacity focus:outline-none"
+            // title={displayName}
+            >
+              {textLimit(displayName, 24) || "Partner"},
+            </p>
             <RoleBadge role={roleTag} size="sm" />
           </div>
         </div>

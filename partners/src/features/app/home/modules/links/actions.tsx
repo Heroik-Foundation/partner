@@ -36,35 +36,35 @@ const eventTypeOptions: Array<{
   isOnlineEvent: boolean;
   id: number;
 }> = [
-  {
-    title: "Create In-Person Event",
-    icon: MapPin,
-    eventType: "in-person",
-    isOnlineEvent: false,
-    id: 1,
-  },
-  {
-    title: "Create Online Event",
-    icon: Globe,
-    eventType: "online",
-    isOnlineEvent: true,
-    id: 2,
-  },
-  {
-    title: "Create Hybrid Event",
-    icon: Link2,
-    eventType: "hybrid",
-    isOnlineEvent: false,
-    id: 3,
-  },
-  {
-    title: "Create Waitlist",
-    icon: ClipboardList,
-    eventType: "waitlist",
-    isOnlineEvent: false,
-    id: 4,
-  },
-];
+    {
+      title: "Create In-Person Event",
+      icon: MapPin,
+      eventType: "in-person",
+      isOnlineEvent: false,
+      id: 1,
+    },
+    {
+      title: "Create Online Event",
+      icon: Globe,
+      eventType: "online",
+      isOnlineEvent: true,
+      id: 2,
+    },
+    {
+      title: "Create Hybrid Event",
+      icon: Link2,
+      eventType: "hybrid",
+      isOnlineEvent: false,
+      id: 3,
+    },
+    {
+      title: "Create Waitlist",
+      icon: ClipboardList,
+      eventType: "waitlist",
+      isOnlineEvent: false,
+      id: 4,
+    },
+  ];
 
 export function Actions() {
   const [open, setOpen] = useState(false);
@@ -126,9 +126,10 @@ export function Actions() {
           aria-label="Create Event"
           title="Create Event"
           onClick={() => setOpen(true)}
-          className="rounded-full w-14 h-14 shadow-lg bg-accent hover:bg-accent/90 active:scale-95 transition-all"
+          className="rounded-full w-fit px-3 gap-2 h-14 shadow-lg bg-accent hover:bg-accent/90 active:scale-95 transition-all"
         >
           <CalendarPlus2 className="w-6 h-6" />
+          Create Events
         </Button>
       </div>
 

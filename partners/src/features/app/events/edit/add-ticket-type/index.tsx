@@ -18,7 +18,8 @@ import { TicketPriceSelect } from "@/modules/units/form/ticket-price";
 import { Fragment, useState, useMemo, useEffect } from "react";
 import { useAddEventTicketMutation } from "./hooks/mutation";
 import { useAddPromoCodeMutation } from "../edit-ticket-type/hooks/mutation";
-import { InputWithPrefix, InputWithPrefixSuffix } from "@/features/app/global/form";
+import { PromoCodesField } from "@/modules/units/form/promo-codes";
+import type { PromoCodeState } from "@/features/app/global/hooks/logic";
 import { useEventDetailsQuery } from "../../hooks/query";
 import { useParams } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -69,8 +70,9 @@ const AddTicketType = () => {
     salesEndDate: null,
   });
 
-  const [promoCode, setPromoCode] = useState("");
-  const [promoDiscount, setPromoDiscount] = useState<number>(0);
+  const [promoCodes, setPromoCodes] = useState<PromoCodeState[]>([
+    { code: "", discount: 0 },
+  ]);
   const addPromoMutation = useAddPromoCodeMutation(String(id || ""));
 
   useEffect(() => {
@@ -186,10 +188,15 @@ const AddTicketType = () => {
 
           mutate();
 
-          if (Number(form.ticketPrice) > 0 && promoCode.trim() && promoDiscount > 0) {
-            addPromoMutation.mutate({
-              code: promoCode.trim(),
-              discount: promoDiscount,
+          if (Number(form.ticketPrice) > 0) {
+            const validPromos = promoCodes.filter(
+              (p) => p.code.trim() && Number(p.discount) > 0,
+            );
+            validPromos.forEach((p) => {
+              addPromoMutation.mutate({
+                code: p.code.trim(),
+                discount: Number(p.discount),
+              });
             });
           }
         }}
@@ -232,39 +239,7 @@ const AddTicketType = () => {
           </FormField>
 
           {Number(form.ticketPrice) > 0 && (
-            <div className="grid grid-cols-2 gap-3 sm:gap-5 w-full">
-              <FormField>
-                <Label>Enter Promo Code</Label>
-                <InputWithPrefixSuffix
-                  value={promoCode}
-                  onChange={({ target }) => setPromoCode(target.value)}
-                  placeholder="HSIK3XXX"
-                />
-              </FormField>
-              <FormField>
-                <Label>Promo Discount</Label>
-                <InputWithPrefix
-                  suffixItem={
-                    <span className="font-bold text-primary/50">%</span>
-                  }
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  maxLength={3}
-                  value={promoDiscount ? String(promoDiscount) : ""}
-                  onChange={({ target }) => {
-                    if (target.value === "") {
-                      setPromoDiscount(0);
-                      return;
-                    }
-                    const numericValue = target.value.replace(/[^0-9]/g, "");
-                    let num = Number(numericValue);
-                    if (num > 100) num = 100;
-                    setPromoDiscount(num);
-                  }}
-                />
-              </FormField>
-            </div>
+            <PromoCodesField value={promoCodes} onChange={setPromoCodes} />
           )}
 
           <FormField>

@@ -100,7 +100,7 @@ export type CreateEventMutation = CreateEventBase &
 
 export function useCreateEventMutation(props: CreateEventMutation) {
   const { selectedCurrency } = useCurrencyStore();
-  const { subcategory, promoCode, ...rest } = props;
+  const { subcategory, promoCode, promoCodes, ...rest } = props;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -116,20 +116,38 @@ export function useCreateEventMutation(props: CreateEventMutation) {
 
   return useMutation({
     mutationFn: async () => {
+      const rawPromoCodes =
+        promoCodes && promoCodes.length > 0
+          ? promoCodes
+          : promoCode
+            ? [promoCode]
+            : [];
+
+      const seenCodes = new Set<string>();
+      const normalizedPromoCodes = rawPromoCodes
+        .filter((p) => {
+          const code = p.code?.trim();
+          const discount = Number(p.discount);
+          if (!code || isNaN(discount) || discount <= 0 || discount > 100) {
+            return false;
+          }
+          const key = code.toLowerCase();
+          if (seenCodes.has(key)) return false;
+          seenCodes.add(key);
+          return true;
+        })
+        .map((p) => ({
+          code: p.code.trim(),
+          discount: Number(p.discount),
+        }));
+
       const { getFormData } = frmz({
         ...(subcategory !== undefined && { subcategory: subcategory }),
         currency: selectedCurrency.value.toLowerCase(),
         eventType,
-        ...(promoCode &&
-          promoCode.code?.trim() &&
-          Number(promoCode.discount) > 0 && {
-            promoCodes: [
-              {
-                code: promoCode.code.trim(),
-                discount: Number(promoCode.discount),
-              },
-            ],
-          }),
+        ...(normalizedPromoCodes.length > 0 && {
+          promoCodes: normalizedPromoCodes,
+        }),
         ...rest,
       });
       const formData = getFormData();

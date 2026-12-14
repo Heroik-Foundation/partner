@@ -61,8 +61,9 @@ export const EventDetails = () => {
               }
               hasMultipletTickets={event.ticketing.length > 1}
               {...(event.meetingLink
-                ? { meetingLink: event.meetingLink || "" }
-                : { location: event.address || "" })}
+                ? { meetingLink: event.meetingLink }
+                : {})}
+              {...(event.address ? { location: event.address } : {})}
             />
             <div className="flex flex-col items-center justify-center space-y-2.5">
               <span className="py-2 px-5 bg-primary/15 text-primary text-xs font-extrabold rounded-lg">

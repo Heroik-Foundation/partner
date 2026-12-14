@@ -22,7 +22,8 @@ import {
   useAddPromoCodeMutation,
   useRemovePromoCodeMutation,
 } from "./hooks/mutation";
-import { InputWithPrefix, InputWithPrefixSuffix } from "@/features/app/global/form";
+import { PromoCodesField } from "@/modules/units/form/promo-codes";
+import type { PromoCodeState } from "@/features/app/global/hooks/logic";
 import { convertDateTimeInputToISOString } from "@/helpers/time";
 import { cn } from "@/lib/utils";
 import { useCurrencyStore } from "@/stores/currency";
@@ -62,16 +63,23 @@ const EditTicketType = () => {
     event,
   } = useUpdateEventTicketTypeForm({ id, ticketTypeId });
 
-  const existingPromo = event?.promoCodes?.[0];
-  const [promoCode, setPromoCode] = useState("");
-  const [promoDiscount, setPromoDiscount] = useState<number>(0);
+  const existingPromoCodes = event?.promoCodes || [];
+  const [promoCodes, setPromoCodes] = useState<PromoCodeState[]>([
+    { code: "", discount: 0 },
+  ]);
 
   useEffect(() => {
-    if (existingPromo) {
-      setPromoCode(existingPromo.code || "");
-      setPromoDiscount(Number(existingPromo.discount || 0));
+    if (existingPromoCodes.length > 0) {
+      setPromoCodes(
+        existingPromoCodes.map((p) => ({
+          code: p.code || "",
+          discount: Number(p.discount || 0),
+        })),
+      );
+    } else {
+      setPromoCodes([{ code: "", discount: 0 }]);
     }
-  }, [existingPromo?.code, existingPromo?.discount]);
+  }, [event?.promoCodes]);
 
   const addPromoMutation = useAddPromoCodeMutation(String(id || ""));
   const removePromoMutation = useRemovePromoCodeMutation(String(id || ""));
@@ -174,39 +182,7 @@ const EditTicketType = () => {
 
           {ticketPrice > 0 && (
             <>
-              <div className="grid grid-cols-2 gap-3 sm:gap-5 w-full">
-                <FormField>
-                  <Label>Enter Promo Code</Label>
-                  <InputWithPrefixSuffix
-                    value={promoCode}
-                    onChange={({ target }) => setPromoCode(target.value)}
-                    placeholder="HSIK3XXX"
-                  />
-                </FormField>
-                <FormField>
-                  <Label>Promo Discount</Label>
-                  <InputWithPrefix
-                    suffixItem={
-                      <span className="font-bold text-primary/50">%</span>
-                    }
-                    type="text"
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    maxLength={3}
-                    value={promoDiscount ? String(promoDiscount) : ""}
-                    onChange={({ target }) => {
-                      if (target.value === "") {
-                        setPromoDiscount(0);
-                        return;
-                      }
-                      const numericValue = target.value.replace(/[^0-9]/g, "");
-                      let num = Number(numericValue);
-                      if (num > 100) num = 100;
-                      setPromoDiscount(num);
-                    }}
-                  />
-                </FormField>
-              </div>
+              <PromoCodesField value={promoCodes} onChange={setPromoCodes} />
 
               <div className="w-full px-3 py-4 bg-primary/10 rounded-xl text-primary space-y-4">
               <div className="flex items-end justify-end w-full">
@@ -367,22 +343,40 @@ const EditTicketType = () => {
                 updateEvent();
               }
 
-              const trimmedCode = promoCode.trim();
-              const prevCode = existingPromo?.code?.trim() || "";
-              const prevDiscount = Number(existingPromo?.discount || 0);
+              const nextValid = promoCodes
+                .filter((p) => p.code.trim() && Number(p.discount) > 0)
+                .map((p) => ({
+                  code: p.code.trim(),
+                  discount: Number(p.discount),
+                }));
 
-              if (trimmedCode && promoDiscount > 0) {
-                if (trimmedCode !== prevCode || promoDiscount !== prevDiscount) {
-                  if (prevCode && prevCode !== trimmedCode) {
-                    await removePromoMutation.mutateAsync(prevCode);
-                  }
-                  await addPromoMutation.mutateAsync({
-                    code: trimmedCode,
-                    discount: promoDiscount,
-                  });
+              const prevMap = new Map(
+                existingPromoCodes.map((p) => [
+                  p.code.trim(),
+                  Number(p.discount || 0),
+                ]),
+              );
+              const nextMap = new Map(
+                nextValid.map((p) => [p.code, p.discount]),
+              );
+
+              // Remove deleted promo codes or ones whose discount changed
+              for (const [prevCode, prevDiscount] of prevMap.entries()) {
+                const updatedDiscount = nextMap.get(prevCode);
+                if (
+                  updatedDiscount === undefined ||
+                  updatedDiscount !== prevDiscount
+                ) {
+                  await removePromoMutation.mutateAsync(prevCode);
                 }
-              } else if (!trimmedCode && prevCode) {
-                await removePromoMutation.mutateAsync(prevCode);
+              }
+
+              // Add new promo codes or ones whose discount changed
+              for (const item of nextValid) {
+                const prevDiscount = prevMap.get(item.code);
+                if (prevDiscount === undefined || prevDiscount !== item.discount) {
+                  await addPromoMutation.mutateAsync(item);
+                }
               }
             }}
             isPending={isUpdatingFields}

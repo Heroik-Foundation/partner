@@ -1,14 +1,11 @@
 import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
-import {
-  useEventFoodSelectionsQuery,
-  useEventProductPurchasesQuery,
-} from "../hooks/query";
+import { useEventProductPurchasesQuery } from "../hooks/query";
 import { formatCurrency } from "@/helpers/text";
 import { CurrencyCode } from "@/stores/currency";
 import { ItemNotFound } from "@/modules/units/card/not-found";
 
-type TrackProductAndMealProps = {
+type TrackProductProps = {
   eventId: string;
   organizerId?: string;
   currency?: CurrencyCode;
@@ -38,28 +35,20 @@ function formatTrackingDate(iso?: string): { date: string; time: string } {
   };
 }
 
-export const TrackProductAndMeal = ({
+export const TrackProduct = ({
   eventId,
   organizerId,
   currency,
   onBack,
-}: TrackProductAndMealProps) => {
+}: TrackProductProps) => {
   const [showAllProducts, setShowAllProducts] = useState(false);
-  const [showAllMeals, setShowAllMeals] = useState(false);
 
   const { data: productPurchases = [], isPending: isLoadingProducts } =
     useEventProductPurchasesQuery({ organizerId, eventId });
 
-  const { data: foodSelections = [], isPending: isLoadingMeals } =
-    useEventFoodSelectionsQuery({ organizerId, eventId });
-
   const visibleProducts = showAllProducts
     ? productPurchases
     : productPurchases.slice(0, 5);
-
-  const visibleMeals = showAllMeals
-    ? foodSelections
-    : foodSelections.slice(0, 3);
 
   return (
     <div className="space-y-6 pb-10">
@@ -93,9 +82,7 @@ export const TrackProductAndMeal = ({
                 item.lastPurchasedAt || item.createdAt,
               );
               const buyerName =
-                item.user?.fullname ||
-                item.user?.username ||
-                "Attendee";
+                item.user?.fullname || item.user?.username || "Attendee";
               const avatar =
                 item.user?.photo ||
                 item.product?.image ||
@@ -154,105 +141,6 @@ export const TrackProductAndMeal = ({
             </button>
           </div>
         )}
-      </div>
-
-      {/* Meal Choosen Section */}
-      <div className="space-y-3 pt-2">
-        <h2 className="text-lg sm:text-xl font-extrabold text-primary text-center">
-          Meal Choosen
-        </h2>
-
-        <div className="space-y-2">
-          <div className="rounded-2xl border border-zinc-200 bg-white divide-y divide-zinc-100 shadow-xs overflow-hidden">
-            {isLoadingMeals ? (
-              <div className="p-4 space-y-4">
-                <RowSkeleton />
-                <RowSkeleton />
-              </div>
-            ) : visibleMeals.length > 0 ? (
-              visibleMeals.map((entry, idx) => {
-                const { date, time } = formatTrackingDate(
-                  entry.updatedAt || entry.createdAt,
-                );
-                const attendeeName =
-                  entry.user?.fullname ||
-                  entry.user?.username ||
-                  "Attendee";
-                const avatar = entry.user?.photo || "/image/input-preview.jpg";
-
-                const chosenMealNames = (entry.foodSelections || []).flatMap(
-                  (cat) =>
-                    (cat.options || [])
-                      .map((opt) => opt.name)
-                      .filter(Boolean),
-                );
-
-                return (
-                  <div
-                    key={entry._id || idx}
-                    className="p-3.5 sm:p-4 flex items-start justify-between gap-3"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <img
-                        src={avatar}
-                        alt={attendeeName}
-                        className="w-11 h-11 rounded-xl object-cover shrink-0 bg-zinc-100 border border-zinc-100"
-                      />
-                      <div className="min-w-0 space-y-0.5">
-                        <h4 className="font-extrabold text-sm text-primary truncate">
-                          {attendeeName}
-                        </h4>
-                        <p className="text-[11px] sm:text-xs font-medium text-zinc-600">
-                          {date}
-                          {time ? ` | ${time}` : ""}
-                        </p>
-                        {entry.foodAllergies?.hasAllergies &&
-                          entry.foodAllergies.details && (
-                            <p className="text-[10px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md inline-block mt-1">
-                              Allergy: {entry.foodAllergies.details}
-                            </p>
-                          )}
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0 max-w-[48%] space-y-0.5">
-                      {chosenMealNames.length > 0 ? (
-                        chosenMealNames.map((meal, mIdx) => (
-                          <p
-                            key={mIdx}
-                            className="text-[11px] text-left sm:text-xs font-bold text-primary leading-snug"
-                          >
-                            {meal}
-                          </p>
-                        ))
-                      ) : (
-                        <p className="text-xs font-medium text-zinc-400">
-                          No meals selected
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="p-6">
-                <ItemNotFound message="No meal selections found" />
-              </div>
-            )}
-          </div>
-
-          {foodSelections.length > 3 && (
-            <div className="flex justify-end pr-1">
-              <button
-                type="button"
-                onClick={() => setShowAllMeals((prev) => !prev)}
-                className="text-xs font-bold text-zinc-800 hover:text-primary transition-colors cursor-pointer"
-              >
-                {showAllMeals ? "Show less" : "View all"}
-              </button>
-            </div>
-          )}
-        </div>
       </div>
     </div>
   );

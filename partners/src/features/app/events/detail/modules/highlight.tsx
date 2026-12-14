@@ -5,6 +5,7 @@ import {
   Calendar,
   ChevronLeft,
   Clock,
+  Globe,
   MapPin,
   QrCode,
   Share2,
@@ -100,44 +101,78 @@ export const Highlight = (props: HighlightProps) => {
           {title}
         </h1>
 
-        <div
-          className={cn(
-            props.meetingLink && "flex items-center justify-between gap-2",
-          )}
-        >
-          <div className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-primary">
-            <MapPin
-              size={16}
-              className="fill-primary stroke-white shrink-0 mt-0.5"
-            />
-            <span className="leading-snug">
-              {props.meetingLink
-                ? "Online"
-                : props.location
-                  ? props.location
-                  : "Location TBD"}
-            </span>
+        {props.location && props.meetingLink ? (
+          <div className="space-y-2">
+            <div className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-primary">
+              <MapPin
+                size={16}
+                className="fill-primary stroke-white shrink-0 mt-0.5"
+              />
+              <span className="leading-snug">{props.location}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-primary">
+                <Globe size={16} className="stroke-primary shrink-0" />
+                <span>Online</span>
+              </div>
+              <ActionDialog
+                title="Meeting Details"
+                description={`${props.meetingLink}`}
+                trigger={
+                  <Button size="sm" variant="accent" className="w-fit shrink-0">
+                    <Video size={14} /> View Details
+                  </Button>
+                }
+                callback={{
+                  fn: () => {
+                    const safeUrl = extractMeetingLink(props.meetingLink || "");
+                    window.open(safeUrl, "_blank", "noopener,noreferrer");
+                  },
+                  title: "Open Link",
+                }}
+              />
+            </div>
           </div>
+        ) : (
+          <div
+            className={cn(
+              props.meetingLink && "flex items-center justify-between gap-2",
+            )}
+          >
+            <div className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-primary">
+              <MapPin
+                size={16}
+                className="fill-primary stroke-white shrink-0 mt-0.5"
+              />
+              <span className="leading-snug">
+                {props.meetingLink
+                  ? "Online"
+                  : props.location
+                    ? props.location
+                    : "Location TBD"}
+              </span>
+            </div>
 
-          {props.meetingLink && (
-            <ActionDialog
-              title="Meeting Details"
-              description={`${props.meetingLink}`}
-              trigger={
-                <Button size="sm" variant="accent" className="w-fit shrink-0">
-                  <Video size={14} /> View Details
-                </Button>
-              }
-              callback={{
-                fn: () => {
-                  const safeUrl = extractMeetingLink(props.meetingLink || "");
-                  window.open(safeUrl, "_blank", "noopener,noreferrer");
-                },
-                title: "Open Link",
-              }}
-            />
-          )}
-        </div>
+            {props.meetingLink && (
+              <ActionDialog
+                title="Meeting Details"
+                description={`${props.meetingLink}`}
+                trigger={
+                  <Button size="sm" variant="accent" className="w-fit shrink-0">
+                    <Video size={14} /> View Details
+                  </Button>
+                }
+                callback={{
+                  fn: () => {
+                    const safeUrl = extractMeetingLink(props.meetingLink || "");
+                    window.open(safeUrl, "_blank", "noopener,noreferrer");
+                  },
+                  title: "Open Link",
+                }}
+              />
+            )}
+          </div>
+        )}
 
         <div className="flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold text-primary">
           <div className="flex items-center gap-1.5">

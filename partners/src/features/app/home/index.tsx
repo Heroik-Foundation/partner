@@ -127,8 +127,9 @@ const Home = () => {
                         }
                         hasMultipletTickets={event.ticketing.length > 1}
                         {...(event.meetingLink
-                          ? { meetingLink: event.meetingLink || "" }
-                          : { location: event.address || "" })}
+                          ? { meetingLink: event.meetingLink }
+                          : {})}
+                        {...(event.address ? { location: event.address } : {})}
                         currency={event.currency}
                       />
                     </CarouselItem>
@@ -156,8 +157,9 @@ const Home = () => {
                     }
                     hasMultipletTickets={event.ticketing.length > 1}
                     {...(event.meetingLink
-                      ? { meetingLink: event.meetingLink || "" }
-                      : { location: event.address || "" })}
+                      ? { meetingLink: event.meetingLink }
+                      : {})}
+                    {...(event.address ? { location: event.address } : {})}
                     currency={event.currency}
                   />
                 ))}

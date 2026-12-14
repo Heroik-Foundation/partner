@@ -46,16 +46,22 @@ const EventCreationSuccess = () => {
         {event ? (
           <Event
             currency={event.currency}
-            className="block"
+            className="w-full"
             key={event._id}
             id={event._id}
             thumbnail={event.photo || ""}
             title={event.name}
             date={event.endTime}
-            price={event.ticketing[0].ticketPrice}
-            {...(event.meetingLink
-              ? { meetingLink: event.meetingLink || "" }
-              : { location: event.address || "" })}
+            price={
+              event.ticketing?.length > 0
+                ? Math.min(
+                    ...event.ticketing.map((t) => t.ticketPrice ?? 0),
+                  )
+                : 0
+            }
+            hasMultipletTickets={(event.ticketing?.length || 0) > 1}
+            {...(event.meetingLink ? { meetingLink: event.meetingLink } : {})}
+            {...(event.address ? { location: event.address } : {})}
           />
         ) : (
           <EventSkeletonLoader />

@@ -55,19 +55,27 @@ export const Manage = ({
       });
     }
 
-    const isOnlineEvent = event.meetingLink ? true : false;
+    const isHybrid = Boolean(event.meetingLink && event.address);
+    const isOnlineEvent = Boolean(event.meetingLink && !event.address);
+    const eventType =
+      event.eventType ||
+      (isHybrid ? "hybrid" : isOnlineEvent ? "online" : "in-person");
 
-    const locationDetails: any = event.meetingLink
-      ? { meetingLink: event.meetingLink }
-      : {
-        address: event.address,
-        longitude,
-        latitude,
-      };
+    const locationDetails: any = {
+      ...(event.meetingLink ? { meetingLink: event.meetingLink } : {}),
+      ...(event.address
+        ? {
+            address: event.address,
+            longitude,
+            latitude,
+          }
+        : {}),
+    };
 
     setFormState({
       name: event.name,
       ...locationDetails,
+      eventType: eventType as any,
       isOnlineEvent,
       ...(event.category && {
         category: {
