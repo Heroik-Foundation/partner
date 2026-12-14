@@ -217,7 +217,7 @@ const EventDashboard = () => {
                   </div>
                   <div className="min-w-0">
                     <p className="font-bold text-sm sm:text-base leading-snug">
-                      Meal / Drinks Chosen
+                      Track Food / Drinks Menu
                     </p>
                   </div>
                 </div>
