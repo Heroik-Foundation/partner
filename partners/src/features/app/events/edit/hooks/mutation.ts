@@ -12,21 +12,13 @@ import { useNavigate } from "@tanstack/react-router";
 
 // --- Types ---
 
-type EventLocation =
-  | {
-    isOnlineEvent: true;
-    meetingLink: string;
-    address?: never;
-    latitude?: never;
-    longitude?: never;
-  }
-  | {
-    isOnlineEvent: false;
-    address: string;
-    latitude: number;
-    longitude: number;
-    meetingLink?: never;
-  };
+type EventLocation = {
+  isOnlineEvent: boolean;
+  meetingLink?: string;
+  address?: string;
+  latitude?: number;
+  longitude?: number;
+};
 
 type EventDateTimeFields = {
   startDate: string;
@@ -173,7 +165,8 @@ function buildDiffFields(props: DiffModeProps): Record<string, any> {
     fields.absorbFees = absorbFees;
   }
 
-  if (!isOnlineEvent) {
+  const hasAddress = !isOnlineEvent || props.address !== undefined;
+  if (hasAddress) {
     if (props.address !== undefined && props.address !== event.address) {
       fields.address = props.address;
     }
@@ -189,7 +182,8 @@ function buildDiffFields(props: DiffModeProps): Record<string, any> {
     }
   }
 
-  if (isOnlineEvent && props.meetingLink !== undefined && props.meetingLink !== event.meetingLink) {
+  const hasMeetingLink = isOnlineEvent || props.meetingLink !== undefined;
+  if (hasMeetingLink && props.meetingLink !== undefined && props.meetingLink !== event.meetingLink) {
     fields.meetingLink = props.meetingLink;
   }
 

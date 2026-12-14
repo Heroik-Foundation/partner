@@ -37,3 +37,47 @@ export function useEditEventTicketMutation(props: EventTicketProps) {
     },
   });
 }
+
+export function useAddPromoCodeMutation(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (payload: { code: string; discount: number }) => {
+      const { data } = await authenticatedInstance.put(
+        `/event-partners/add-promo-code/${eventId}`,
+        payload,
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["event-details", eventId],
+      });
+    },
+    onError: () => {
+      toast.error("Failed to save promo code");
+    },
+  });
+}
+
+export function useRemovePromoCodeMutation(eventId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const { data } = await authenticatedInstance.delete(
+        `/event-partners/remove-promo-code/${eventId}`,
+        {
+          data: { code },
+        },
+      );
+      return data;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: ["event-details", eventId],
+      });
+    },
+    onError: () => {
+      toast.error("Failed to remove promo code");
+    },
+  });
+}

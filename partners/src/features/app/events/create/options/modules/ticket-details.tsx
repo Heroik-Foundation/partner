@@ -2,13 +2,11 @@
 import { useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import {
-  InputWithPrefix,
-  InputWithPrefixSuffix,
-} from "@/features/app/global/form";
-import {
+  PromoCodeState,
   TicketTierState,
   useEventFormStore,
 } from "@/features/app/global/hooks/logic";
+import { PromoCodesField } from "@/modules/units/form/promo-codes";
 import {
   FormContent,
   FormField,
@@ -321,90 +319,22 @@ export const TicketEventDetails = ({ ticketStateContext: _ticketStateContext }: 
 
       {(activeTicket.priceType === "paid" || (activeTicket.ticketPrice ?? 0) > 0) && (
         <>
-          <div className="flex items-center space-x-5">
-            <FormField>
-              <Label className="sm:hidden">Enter Promo Code</Label>
-              <InputWithPrefixSuffix
-                required={
-                  formState.promoCode?.discount !== undefined &&
-                  String(formState.promoCode?.discount) !== "" &&
-                  String(formState.promoCode?.discount) !== "0"
-                }
-                prefixItem={
-                  <div className="bg-primary h-full py-1.5 px-2.5 rounded-md hidden sm:block">
-                    <span className="text-white text-xs font-extrabold">
-                      Enter Promo Code
-                    </span>
-                  </div>
-                }
-                value={formState.promoCode?.code || ""}
-                onChange={({ target }) => {
-                  updateForm("promoCode", {
-                    code: target.value,
-                    discount: formState.promoCode?.discount || 0,
-                  });
-                }}
-                placeholder="HSIK3XXX"
-              />
-            </FormField>
-            <FormField>
-              <Label className="sm:hidden">Promo Discount</Label>
-              <InputWithPrefix
-                required={
-                  formState.promoCode?.code !== undefined &&
-                  String(formState.promoCode?.code) !== ""
-                }
-                prefixItem={
-                  <div className="bg-primary h-full py-1.5 px-2.5 rounded-md hidden sm:block">
-                    <span className="text-white text-xs font-extrabold">
-                      Promo Discount
-                    </span>
-                  </div>
-                }
-                suffixItem={<span className="font-bold text-primary/50">%</span>}
-                type="text"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                maxLength={3}
-                value={formState.promoCode?.discount ? String(formState.promoCode.discount) : ""}
-                onChange={({ target }) => {
-                  // Allow empty string
-                  if (target.value === "") {
-                    updateForm("promoCode", {
-                      discount: 0,
-                      code: formState.promoCode?.code || "",
-                    });
-                    return;
-                  }
-
-                  // Only allow numbers
-                  const numericValue = target.value.replace(/[^0-9]/g, "");
-                  let num = Number(numericValue);
-
-                  // Limit to 100
-                  if (num > 100) {
-                    num = 100;
-                  }
-
-                  updateForm("promoCode", {
-                    discount: num,
-                    code: formState.promoCode?.code || "",
-                  });
-                }}
-                onKeyDown={(e) => {
-                  if (
-                    e.key === "e" ||
-                    e.key === "E" ||
-                    e.key === "-" ||
-                    e.key === "+" ||
-                    e.key === "."
-                  ) {
-                    e.preventDefault();
-                  }
-                }}
-              />
-            </FormField>
-          </div>
+          <PromoCodesField
+            value={
+              formState.promoCodes && formState.promoCodes.length > 0
+                ? formState.promoCodes
+                : formState.promoCode
+                  ? [formState.promoCode]
+                  : []
+            }
+            onChange={(updatedList: PromoCodeState[]) => {
+              updateForm("promoCodes", updatedList);
+              const firstValid = updatedList.find(
+                (p) => p.code.trim() || p.discount > 0,
+              );
+              updateForm("promoCode", firstValid);
+            }}
+          />
 
           <div className="w-full px-3 py-4 bg-primary/10 rounded-xl text-primary space-y-4">
             <div className="flex items-end justify-end w-full">

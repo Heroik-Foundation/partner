@@ -11,6 +11,14 @@ type AddSessionResponse = {
     logo: string;
   };
   token: string;
+  membership?: {
+    role?: string;
+    user?: {
+      fullname?: string;
+      email?: string;
+      photo?: string;
+    };
+  };
 };
 
 export function useAddSessionMutation() {
@@ -18,19 +26,23 @@ export function useAddSessionMutation() {
     mutationFn: async (credentials: { email: string; password: string }) => {
       const { data } = await baseInstance.post<AddSessionResponse>(
         "/event-partners/login",
-        credentials
+        credentials,
       );
 
-      return data;
+      return { data, loginEmail: credentials.email };
     },
-    onSuccess: (data) => {
-      const { token, eventPartner } = data;
+    onSuccess: ({ data, loginEmail }) => {
+      const { token, eventPartner, membership } = data;
+      const accountEmail =
+        membership?.user?.email || loginEmail || eventPartner.email;
+      const accountName = membership?.user?.fullname || eventPartner.name;
+      const accountPhoto = membership?.user?.photo || eventPartner.logo;
 
       addSession({
         sessionToken: token,
-        name: eventPartner.name,
-        email: eventPartner.email,
-        photoUrl: eventPartner.logo,
+        name: accountName,
+        email: accountEmail,
+        photoUrl: accountPhoto,
       });
     },
     onError: (error: ErrorResponse) => {

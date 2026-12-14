@@ -17,6 +17,9 @@ import { TicketPriceSelect } from "@/modules/units/form/ticket-price";
 
 import { Fragment, useState, useMemo, useEffect } from "react";
 import { useAddEventTicketMutation } from "./hooks/mutation";
+import { useAddPromoCodeMutation } from "../edit-ticket-type/hooks/mutation";
+import { PromoCodesField } from "@/modules/units/form/promo-codes";
+import type { PromoCodeState } from "@/features/app/global/hooks/logic";
 import { useEventDetailsQuery } from "../../hooks/query";
 import { useParams } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -66,6 +69,11 @@ const AddTicketType = () => {
     salesStartDate: null,
     salesEndDate: null,
   });
+
+  const [promoCodes, setPromoCodes] = useState<PromoCodeState[]>([
+    { code: "", discount: 0 },
+  ]);
+  const addPromoMutation = useAddPromoCodeMutation(String(id || ""));
 
   useEffect(() => {
     if (!event || !hasExistingTickets) return;
@@ -179,6 +187,18 @@ const AddTicketType = () => {
           }
 
           mutate();
+
+          if (Number(form.ticketPrice) > 0) {
+            const validPromos = promoCodes.filter(
+              (p) => p.code.trim() && Number(p.discount) > 0,
+            );
+            validPromos.forEach((p) => {
+              addPromoMutation.mutate({
+                code: p.code.trim(),
+                discount: Number(p.discount),
+              });
+            });
+          }
         }}
       >
         <FormContent>
@@ -217,6 +237,10 @@ const AddTicketType = () => {
               }}
             />
           </FormField>
+
+          {Number(form.ticketPrice) > 0 && (
+            <PromoCodesField value={promoCodes} onChange={setPromoCodes} />
+          )}
 
           <FormField>
             <Label>Ticket Type Name</Label>

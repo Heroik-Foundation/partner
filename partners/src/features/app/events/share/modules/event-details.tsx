@@ -36,10 +36,10 @@ export const EventDetails = () => {
 
   const isFundraiser =
     event &&
-    event.fundRaiser.recipientCharities.length >= 1 &&
-    event.fundRaiser.fundRaised >= 1;
+    (event.fundRaiser?.recipientCharities?.length ?? 0) >= 1 &&
+    (event.fundRaiser?.fundRaised ?? 0) >= 1;
 
-  const minimumPledge = event?.eventPledge.minimumPledge || 0;
+  const minimumPledge = event?.eventPledge?.minimumPledge || 0;
 
   return (
     <div className="px-3.5 w-full pb-20 h-full">
@@ -61,8 +61,9 @@ export const EventDetails = () => {
               }
               hasMultipletTickets={event.ticketing.length > 1}
               {...(event.meetingLink
-                ? { meetingLink: event.meetingLink || "" }
-                : { location: event.address || "" })}
+                ? { meetingLink: event.meetingLink }
+                : {})}
+              {...(event.address ? { location: event.address } : {})}
             />
             <div className="flex flex-col items-center justify-center space-y-2.5">
               <span className="py-2 px-5 bg-primary/15 text-primary text-xs font-extrabold rounded-lg">

@@ -12,10 +12,13 @@ import { ImageWithPreview } from "@/modules/units/form/image";
 import { Fragment } from "react/jsx-runtime";
 import { Header } from "../../global/header";
 
-import { ChevronRight, Video } from "lucide-react";
+import { ArrowRight, ChevronRight, Video } from "lucide-react";
 
 import { Link, useNavigate } from "@tanstack/react-router";
-import { useEventFormStore } from "../../global/hooks/logic";
+import {
+  useEventFormStore,
+  EventTypeOption,
+} from "../../global/hooks/logic";
 import { fileToDataUrl } from "@/helpers/file";
 
 import PlaceAutocomplete from "@/modules/units/form/address";
@@ -25,10 +28,17 @@ import { toast } from "sonner";
 import { ActionDialog } from "@/modules/units/page/action";
 import { useState } from "react";
 import { InputWithPrefix } from "../../global/form";
-import { Switch } from "@/modules/ui/switch";
+import { YesNoSwitch } from "@/modules/units/form/yes-no-switch";
 import MarkdownEditor from "@/modules/ui/markdown-editor";
 import { DatePicker, formatDateToISO } from "@/modules/ui/date-picker";
 import { TimePicker } from "@/modules/ui/time-picker";
+
+const EVENT_TYPE_TITLES: Record<EventTypeOption, string> = {
+  "in-person": "Create New Event",
+  online: "Create New Online Event",
+  hybrid: "Create New Hybrid Event",
+  waitlist: "Create Waitlist",
+};
 
 const CreateEvent = () => {
   const { formState, updateForm, reset } = useEventFormStore();
@@ -62,10 +72,51 @@ const CreateEvent = () => {
     updateForm("startTime", time);
   };
 
+  const resolvedEventType: EventTypeOption =
+    formState.eventType || (formState.isOnlineEvent ? "online" : "in-person");
+  const showVenueField =
+    resolvedEventType === "in-person" ||
+    resolvedEventType === "hybrid" ||
+    resolvedEventType === "waitlist";
+  const showUrlField =
+    resolvedEventType === "online" || resolvedEventType === "hybrid";
+
   const handleSubmit = () => {
     if (!formState.name?.trim()) {
       toast.info("Please enter an event name");
       return;
+    }
+
+    if (showVenueField && !formState.address?.trim()) {
+      toast.info("Please enter an event venue");
+      return;
+    }
+
+    if (showUrlField) {
+      const rawUrl = (formState.meetingLink || "").trim();
+      if (!rawUrl) {
+        toast.info("Please enter an event URL");
+        return;
+      }
+
+      const normalizedUrl = /^https?:\/\//i.test(rawUrl)
+        ? rawUrl
+        : `https://${rawUrl}`;
+
+      try {
+        const parsed = new URL(normalizedUrl);
+        if (!parsed.hostname.includes(".")) {
+          toast.error("Please enter a valid event URL");
+          return;
+        }
+      } catch {
+        toast.error("Please enter a valid event URL");
+        return;
+      }
+
+      if (normalizedUrl !== formState.meetingLink) {
+        updateForm("meetingLink", normalizedUrl);
+      }
     }
 
     if (!formState.category.id && !formState.category.name) {
@@ -106,6 +157,15 @@ const CreateEvent = () => {
       return;
     }
 
+    if (resolvedEventType === "waitlist") {
+      // Waitlists have no tickets, refunds or extra options — go straight to preview
+      updateForm("isRefundable", false);
+      navigate({
+        to: "/app/events/create/pre-launch",
+      });
+      return;
+    }
+
     navigate({
       to: "/app/events/create/options",
     });
@@ -124,8 +184,8 @@ const CreateEvent = () => {
       <Header
         header={{
           position: "stacked",
-          title: "Create New Event",
-          subtitle: "Enter the required information below.",
+          title: EVENT_TYPE_TITLES[resolvedEventType],
+          subtitle: "Enter The Required Information Below.",
         }}
         previousRouteCallback={() => {
           if (hasUserInput) {
@@ -174,32 +234,19 @@ const CreateEvent = () => {
             />
           </FormField>
 
-          <FormField>
-            <Label>
-              {formState.isOnlineEvent ? "Event Meeting Link" : "Event Venue"}
-            </Label>
-            {formState.isOnlineEvent ? (
-              <InputWithPrefix
-                required
-                pattern="https://(www\.)?(zoom\.us/j/\d+|meet\.google\.com/[a-zA-Z-]+|teams\.microsoft\.com/l/meetup-join/.+)"
-                title="Enter a Zoom, Google Meet, or Microsoft Teams meeting link"
-                value={formState.meetingLink || ""}
-                onChange={({ target }) => {
-                  updateForm("meetingLink", String(target.value));
-                }}
-                prefixItem={<Video className="stroke-primary/50" />}
-              />
-            ) : (
+          {showVenueField && (
+            <FormField>
+              <Label>Event Venue</Label>
               <PlaceAutocomplete
                 required
-                placeholder="Type Event/Address here"
+                placeholder="Event Venue"
                 initialValue={
                   formState.address
                     ? {
-                      address: formState.address,
-                      lat: formState.latitude || 0,
-                      lng: formState.longitude || 0,
-                    }
+                        address: formState.address,
+                        lat: formState.latitude || 0,
+                        lng: formState.longitude || 0,
+                      }
                     : undefined
                 }
                 callback={(value) => {
@@ -208,8 +255,28 @@ const CreateEvent = () => {
                   updateForm("latitude", value.lat);
                 }}
               />
-            )}
-          </FormField>
+            </FormField>
+          )}
+
+          {showUrlField && (
+            <FormField>
+              <Label>
+                {resolvedEventType === "hybrid"
+                  ? "Event URL"
+                  : "Event Meeting Link"}
+              </Label>
+              <InputWithPrefix
+                required
+                placeholder="Event URL (e.g. zoom.us/j/...)"
+                title="Enter a valid event URL (with or without https://)"
+                value={formState.meetingLink || ""}
+                onChange={({ target }) => {
+                  updateForm("meetingLink", String(target.value));
+                }}
+                prefixItem={<Video className="stroke-primary/50" />}
+              />
+            </FormField>
+          )}
 
           <FormField>
             <Label>Event Category</Label>
@@ -255,8 +322,8 @@ const CreateEvent = () => {
                 minDate={formState.startDate || formatDateToISO(new Date())}
                 placeholder="Select end date"
               />
-            </FormField>
-          </div>
+            </FormField >
+          </div >
           <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-5">
             <FormField>
               <Label>Start Time</Label>
@@ -282,28 +349,34 @@ const CreateEvent = () => {
                 }
                 placeholder="Select end time"
               />
-            </FormField>
-          </div>
-          <div className="w-full px-3 py-4 bg-primary/10 rounded-xl text-primary">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-sm text-primary">
-                Is this event refundable ?
+            </FormField >
+          </div >
+          {resolvedEventType !== "waitlist" && (
+            <div className="w-full flex items-center justify-end gap-3 pt-1">
+              <span className="font-bold text-xs sm:text-sm text-primary">
+                Is Refund Available?
               </span>
-              <Switch
+              <YesNoSwitch
                 checked={formState.isRefundable}
                 onCheckedChange={(value) => {
                   updateForm("isRefundable", Boolean(value));
                 }}
               />
             </div>
-          </div>
-        </FormContent>
+          )}
+        </FormContent >
         <FormFooter>
-          <Button className="w-full" size="lg">
-            Continue
+          <Button
+            className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-base flex items-center justify-center gap-3 shadow-md"
+            size="lg"
+          >
+            <span>Continue</span>
+            <span className="flex items-center justify-center w-6 h-6 rounded-full bg-white text-primary shrink-0">
+              <ArrowRight size={15} strokeWidth={2.75} />
+            </span>
           </Button>
         </FormFooter>
-      </Form>
+      </Form >
 
       {hasUserInput && openClosingDialog && (
         <ActionDialog
@@ -316,7 +389,7 @@ const CreateEvent = () => {
           }}
         />
       )}
-    </Fragment>
+    </Fragment >
   );
 };
 

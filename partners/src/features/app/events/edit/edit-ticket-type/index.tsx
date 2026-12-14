@@ -17,7 +17,13 @@ import { useNavigate, useParams, useSearch } from "@tanstack/react-router";
 import { useUpdateEventTicketTypeForm } from "./hooks/logic";
 import { calculateFees, formatter } from "./helper/fees";
 import { Button } from "@/modules/ui/button";
-import { useEditEventTicketMutation } from "./hooks/mutation";
+import {
+  useEditEventTicketMutation,
+  useAddPromoCodeMutation,
+  useRemovePromoCodeMutation,
+} from "./hooks/mutation";
+import { PromoCodesField } from "@/modules/units/form/promo-codes";
+import type { PromoCodeState } from "@/features/app/global/hooks/logic";
 import { convertDateTimeInputToISOString } from "@/helpers/time";
 import { cn } from "@/lib/utils";
 import { useCurrencyStore } from "@/stores/currency";
@@ -25,7 +31,7 @@ import { useCurrencyQuoteQuery } from "@/features/app/global/hooks/query";
 import { convertGbpTo } from "@/helpers/text";
 import { CurrencySelect } from "@/modules/units/form/currency";
 import { useUpdateEventMutation } from "../hooks/mutation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import MarkdownEditor from "@/modules/ui/markdown-editor";
 import { DatePicker, formatDateToISO } from "@/modules/ui/date-picker";
 import { TicketQuantitySelect } from "@/modules/units/form/ticket-quantity";
@@ -54,7 +60,29 @@ const EditTicketType = () => {
     formState,
     updateFormField,
     absorbFees,
+    event,
   } = useUpdateEventTicketTypeForm({ id, ticketTypeId });
+
+  const existingPromoCodes = event?.promoCodes || [];
+  const [promoCodes, setPromoCodes] = useState<PromoCodeState[]>([
+    { code: "", discount: 0 },
+  ]);
+
+  useEffect(() => {
+    if (existingPromoCodes.length > 0) {
+      setPromoCodes(
+        existingPromoCodes.map((p) => ({
+          code: p.code || "",
+          discount: Number(p.discount || 0),
+        })),
+      );
+    } else {
+      setPromoCodes([{ code: "", discount: 0 }]);
+    }
+  }, [event?.promoCodes]);
+
+  const addPromoMutation = useAddPromoCodeMutation(String(id || ""));
+  const removePromoMutation = useRemovePromoCodeMutation(String(id || ""));
 
   const handleSignUpLimitChange = (value: number) => {
 
@@ -110,9 +138,10 @@ const EditTicketType = () => {
   });
 
   const hasCurrencyChanged = currency !== selectedCurrency.value;
-  const isUpdatingFields = hasCurrencyChanged
-    ? isPending || isUpdatingEvent
-    : isPending;
+  const isUpdatingFields =
+    (hasCurrencyChanged ? isPending || isUpdatingEvent : isPending) ||
+    addPromoMutation.isPending ||
+    removePromoMutation.isPending;
 
   useEffect(() => {
     if (isSuccess)
@@ -152,7 +181,10 @@ const EditTicketType = () => {
           </FormField>
 
           {ticketPrice > 0 && (
-            <div className="w-full px-3 py-4 bg-primary/10 rounded-xl text-primary space-y-4">
+            <>
+              <PromoCodesField value={promoCodes} onChange={setPromoCodes} />
+
+              <div className="w-full px-3 py-4 bg-primary/10 rounded-xl text-primary space-y-4">
               <div className="flex items-end justify-end w-full">
                 <img src={infoIcon} alt="" className="w-fit" />
               </div>
@@ -205,6 +237,7 @@ const EditTicketType = () => {
                 <Switch checked={absorbFees} disabled />
               </div>
             </div>
+            </>
           )}
 
           <FormField>
@@ -303,11 +336,47 @@ const EditTicketType = () => {
         </FormContent>
         <FormFooter>
           <Button
-            onClick={() => {
+            onClick={async () => {
               mutate();
 
               if (currency !== selectedCurrency.value) {
                 updateEvent();
+              }
+
+              const nextValid = promoCodes
+                .filter((p) => p.code.trim() && Number(p.discount) > 0)
+                .map((p) => ({
+                  code: p.code.trim(),
+                  discount: Number(p.discount),
+                }));
+
+              const prevMap = new Map(
+                existingPromoCodes.map((p) => [
+                  p.code.trim(),
+                  Number(p.discount || 0),
+                ]),
+              );
+              const nextMap = new Map(
+                nextValid.map((p) => [p.code, p.discount]),
+              );
+
+              // Remove deleted promo codes or ones whose discount changed
+              for (const [prevCode, prevDiscount] of prevMap.entries()) {
+                const updatedDiscount = nextMap.get(prevCode);
+                if (
+                  updatedDiscount === undefined ||
+                  updatedDiscount !== prevDiscount
+                ) {
+                  await removePromoMutation.mutateAsync(prevCode);
+                }
+              }
+
+              // Add new promo codes or ones whose discount changed
+              for (const item of nextValid) {
+                const prevDiscount = prevMap.get(item.code);
+                if (prevDiscount === undefined || prevDiscount !== item.discount) {
+                  await addPromoMutation.mutateAsync(item);
+                }
               }
             }}
             isPending={isUpdatingFields}

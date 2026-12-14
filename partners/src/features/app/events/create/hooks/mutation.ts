@@ -14,9 +14,33 @@ type Ticket = {
   salesEndDate: string;
 };
 
+export type HeadlinerMutation = {
+  name: string;
+  image?: string | File;
+  description?: string;
+};
+
+export type ProductMutation = {
+  title: string;
+  image?: string | File;
+  price: number;
+  description?: string;
+};
+
+export type FoodMenuMutation = {
+  enabled: boolean;
+  categories: Array<{
+    title: string;
+    options: Array<{
+      name: string;
+    }>;
+  }>;
+};
+
 type CreateEventBase = {
   name: string;
   description: string;
+  eventType?: "in-person" | "online" | "hybrid" | "waitlist";
   fundRaiser?: {
     fundRaisingGoal?: number;
     recipientCharities: string[]; // array of organization IDs
@@ -33,6 +57,10 @@ type CreateEventBase = {
     discount: number;
     code: string;
   };
+  promoCodes?: Array<{
+    discount: number;
+    code: string;
+  }>;
   ticketing?: Ticket[];
   category: string;
   subcategory?: string;
@@ -42,6 +70,10 @@ type CreateEventBase = {
   communityId?: string;
   photo?: string | File;
   isRefundable: boolean;
+  absorbFees?: boolean;
+  headliners?: HeadlinerMutation[];
+  products?: ProductMutation[];
+  foodMenu?: FoodMenuMutation;
 };
 
 export type CreateEventMutation = CreateEventBase &
@@ -58,23 +90,64 @@ export type CreateEventMutation = CreateEventBase &
       latitude?: never;
       longitude?: never;
     }
+    | {
+      address: string;
+      latitude: number;
+      longitude: number;
+      meetingLink: string;
+    }
   );
 
 export function useCreateEventMutation(props: CreateEventMutation) {
   const { selectedCurrency } = useCurrencyStore();
-  const { subcategory, ...rest } = props;
+  const { subcategory, promoCode, promoCodes, ...rest } = props;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const URL = rest.meetingLink
-    ? "/event-partners/create-online-event"
-    : "/event-partners/create-event";
+  const eventType =
+    props.eventType ||
+    (rest.meetingLink && (rest as any).address
+      ? "hybrid"
+      : rest.meetingLink
+        ? "online"
+        : "in-person");
+
+  const URL = "/event-partners/create-event";
 
   return useMutation({
     mutationFn: async () => {
+      const rawPromoCodes =
+        promoCodes && promoCodes.length > 0
+          ? promoCodes
+          : promoCode
+            ? [promoCode]
+            : [];
+
+      const seenCodes = new Set<string>();
+      const normalizedPromoCodes = rawPromoCodes
+        .filter((p) => {
+          const code = p.code?.trim();
+          const discount = Number(p.discount);
+          if (!code || isNaN(discount) || discount <= 0 || discount > 100) {
+            return false;
+          }
+          const key = code.toLowerCase();
+          if (seenCodes.has(key)) return false;
+          seenCodes.add(key);
+          return true;
+        })
+        .map((p) => ({
+          code: p.code.trim(),
+          discount: Number(p.discount),
+        }));
+
       const { getFormData } = frmz({
         ...(subcategory !== undefined && { subcategory: subcategory }),
-        currency: selectedCurrency.value,
+        currency: selectedCurrency.value.toLowerCase(),
+        eventType,
+        ...(normalizedPromoCodes.length > 0 && {
+          promoCodes: normalizedPromoCodes,
+        }),
         ...rest,
       });
       const formData = getFormData();

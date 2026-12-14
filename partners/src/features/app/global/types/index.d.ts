@@ -1,26 +1,41 @@
 import { CurrencyCode } from "@/stores/currency";
 
 export type EventOrganization = {
-  fundRaised: number;
-  totalDonations: number;
   _id: string;
   name: string;
   charityRegNumber: string;
   email: string;
   description: string;
   logo: string;
+  address?: string;
+  fundRaised: number;
+  totalDonations: number;
 };
 
-export type EventOrganization = {
-  _id: string;
+export type EventHeadliner = {
+  _id?: string;
   name: string;
-  charityRegNumber: string;
-  email: string;
-  description: string;
-  logo: string;
-  address: string;
-  fundRaised: number;
-  totalDonations: number;
+  description?: string;
+  image?: string;
+  photo?: string;
+};
+
+export type EventProduct = {
+  _id?: string;
+  title: string;
+  description?: string;
+  price: number;
+  image?: string;
+  photo?: string;
+};
+
+export type EventFoodMenu = {
+  enabled?: boolean;
+  categories?: Array<{
+    _id?: string;
+    title: string;
+    options: Array<{ _id?: string; name: string } | string>;
+  }>;
 };
 
 export type EventSubcategory = {
@@ -82,17 +97,25 @@ export type Event = {
   endTime: string;
   eventEndDate: string;
 
-  eventPledge: {
+  eventPledge?: {
     organizations: EventOrganization[];
     totalPledgedAmount: number;
     minimumPledge: number;
   };
-  fundRaiser: {
-    recipientCharities: string[];
-    organizations: any[];
-    fundRaised: number;
-    goalReached: boolean;
+  fundRaiser?: {
+    recipientCharities?: string[];
+    organizations?: any[];
+    fundRaised?: number;
+    goalReached?: boolean;
   };
+  headliners?: EventHeadliner[];
+  products?: EventProduct[];
+  foodMenu?: EventFoodMenu;
+  promoCodes?: Array<{
+    _id?: string;
+    code: string;
+    discount: number;
+  }>;
 
   invitees: string[];
   members: Array<{
@@ -112,23 +135,16 @@ export type Event = {
   ticketing: EventTicketing[];
   recurrence: EventRecurrence;
   isRefundable: boolean;
+  eventType?: "in-person" | "online" | "hybrid" | string;
+  address?: string;
+  loc?: {
+    type: "Point";
+    coordinates: [number, number];
+  };
+  meetingLink?: string;
 
   updatedAt: string;
-} & (
-    | {
-      address: string;
-      loc: {
-        type: "Point";
-        coordinates: [number, number];
-      };
-      meetingLink?: never;
-    }
-    | {
-      meetingLink: string;
-      address?: never;
-      loc?: never;
-    }
-  );
+};
 
 export type Channel = {
   adminType: string;
@@ -701,3 +717,65 @@ export type PaginatedResponse<T> = {
   totalCount: number;
   totalPages: number;
 };
+
+export type MembershipRole =
+  | "owner"
+  | "admin"
+  | "viewer"
+  | "view"
+  | "user"
+  | string;
+
+export type MembershipPermission =
+  | "events.create"
+  | "events.update"
+  | "events.delete"
+  | "analytics.view"
+  | "donations.view"
+  | "team.remove"
+  | "team.add"
+  | "ticket.scan"
+  | "community.create"
+  | "community.edit"
+  | "community.delete"
+  | "community.announcement"
+  | "billing.manage"
+  | "profile.manage"
+  | "client.*"
+  | string;
+
+export type MembershipInfo = {
+  accountType?: "Organization" | "EventPartner" | string;
+  role?: MembershipRole;
+  permissions?: MembershipPermission[];
+  user?: {
+    _id?: string;
+    fullname?: string;
+    username?: string;
+    email?: string;
+    phone?: string;
+    photo?: string;
+    birthDate?: string;
+    callingCode?: string;
+    isAdmin?: boolean;
+    role?: string;
+    address?: string;
+    [key: string]: any;
+  };
+  account?: {
+    _id?: string;
+    name?: string;
+    logo?: string;
+    bio?: string;
+    address?: string;
+    email?: string;
+    telephone?: string;
+    eventsPerYear?: number;
+    pinSet?: boolean;
+    currentPlan?: string;
+    subscription?: string;
+    [key: string]: any;
+  };
+  [key: string]: any;
+};
+

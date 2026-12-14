@@ -35,15 +35,31 @@ authenticatedInstance.interceptors.request.use((config) => {
 authenticatedInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
+    if (axios.isCancel(error) || error?.code === "ERR_CANCELED") {
+      return Promise.reject(error);
+    }
+
     const { response, config } = error;
 
-    if (
-      response?.status === 401 ||
-      response?.status === 403 ||
-      !response?.status
-    ) {
+    if (response?.status === 401) {
       const currentSession = getActiveSession();
       const allSessions = getAllSessions();
+
+      const authHeader =
+        typeof config?.headers?.Authorization === "string"
+          ? config.headers.Authorization
+          : "";
+      const requestToken = authHeader.replace(/^Bearer\s+/i, "");
+
+      // If the user has already switched accounts while this request was in flight,
+      // do not delete the newly active session.
+      if (
+        currentSession &&
+        requestToken &&
+        requestToken !== currentSession.sessionToken
+      ) {
+        return Promise.reject(error);
+      }
 
       if (allSessions.length <= 1 || !currentSession) {
         clearAllSessions();
@@ -95,11 +111,7 @@ authenticatedInstance.interceptors.response.use(
           } catch (retryError: any) {
             const retryResponse = retryError.response;
 
-            if (
-              retryResponse?.status === 401 ||
-              retryResponse?.status === 403 ||
-              !retryResponse?.status
-            ) {
+            if (retryResponse?.status === 401) {
               removeSession(session.email);
               continue;
             }
