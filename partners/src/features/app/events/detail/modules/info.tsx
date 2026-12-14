@@ -45,7 +45,7 @@ export default function Info(props: InfoProps) {
       </div>
 
       {/* About Event */}
-      <div className="space-y-2.5 text-center px-2">
+      <div className="space-y-2.5 text-left">
         <div className="flex items-center justify-center">
           <h5 className="text-xs px-3.5 py-1 rounded-lg bg-primary/15 text-primary font-extrabold inline-flex">
             About Event
