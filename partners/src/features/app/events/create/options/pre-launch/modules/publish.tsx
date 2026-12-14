@@ -134,6 +134,30 @@ export const Publish = () => {
     (org) => typeof org === "string" && org.trim().length > 0,
   );
 
+  const resolvedPromoCodes = useMemo(() => {
+    const rawList =
+      formState.promoCodes && formState.promoCodes.length > 0
+        ? formState.promoCodes
+        : promoCode
+          ? [promoCode]
+          : [];
+
+    const valid = rawList
+      .filter(
+        (p) =>
+          typeof p.code === "string" &&
+          p.code.trim().length > 0 &&
+          Number(p.discount) > 0 &&
+          Number(p.discount) <= 100,
+      )
+      .map((p) => ({
+        code: p.code.trim(),
+        discount: Number(p.discount),
+      }));
+
+    return valid;
+  }, [formState.promoCodes, promoCode]);
+
   const { mutate, isPending } = useCreateEventMutation({
     name,
     category: category.id,
@@ -150,15 +174,8 @@ export const Publish = () => {
     ...(mapRecurrenceStateToMutation(recurrence) && {
       recurrence: mapRecurrenceStateToMutation(recurrence)!,
     }),
-    ...(promoCode &&
-      promoCode.code &&
-      promoCode.discount &&
-      promoCode.discount > 0 &&
-      promoCode.discount <= 100 && {
-      promoCode: {
-        code: promoCode.code,
-        discount: Number(promoCode.discount),
-      },
+    ...(resolvedPromoCodes.length > 0 && {
+      promoCodes: resolvedPromoCodes,
     }),
     ...(ticketing &&
       ticketing.length > 0 && {

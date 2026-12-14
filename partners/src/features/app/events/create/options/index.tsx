@@ -398,15 +398,16 @@ const CreateEventOptions = () => {
         } else if (stepIndex === 4) {
             setCurrentStepIndex(3);
             setIsOptionsModalOpen(true);
-        } else {
-            if (
-                !currentStepConfig?.isCustomHeader &&
-                (currentStepConfig?.title !== "Fundraising Details" || !hasTickets)
-            ) {
-                setIsActionDrawerOpen(true);
-            }
-            previous();
         }
+        // else {
+        //     if (
+        //         !currentStepConfig?.isCustomHeader &&
+        //         (currentStepConfig?.title !== "Fundraising Details" || !hasTickets)
+        //     ) {
+        //         setIsActionDrawerOpen(true);
+        //     }
+        //     previous();
+        // }
     }, [
         currentStepConfig?.title,
         currentStepConfig?.isCustomHeader,

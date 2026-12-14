@@ -92,7 +92,7 @@ export const EventOptionsModal: React.FC<EventOptionsModalProps> = ({
         {/* Option 2: Food Menu */}
         <div className="flex items-center justify-between py-4 gap-3">
           <span className="font-bold text-sm sm:text-base text-primary leading-snug pr-2">
-            Would you like to add Food Menu to this event?
+            Would you like to add Food / Drinks Menu to this event?
           </span>
           <YesNoSwitch
             checked={selection.foodMenu}
@@ -128,7 +128,7 @@ export const EventOptionsModal: React.FC<EventOptionsModalProps> = ({
         <button
           type="button"
           onClick={handleSubmit}
-          className="w-full h-13 sm:h-14 rounded-2xl bg-primary text-white font-bold text-sm sm:text-base flex items-center justify-center gap-3 hover:bg-primary/95 active:scale-[0.99] transition-all cursor-pointer shadow-md"
+          className="w-full h-13! sm:h-14! rounded-2xl bg-primary text-white font-bold text-sm sm:text-base flex items-center justify-center gap-3 hover:bg-primary/95 active:scale-[0.99] transition-all cursor-pointer shadow-md"
         >
           <span>Save & continue</span>
           <span className="flex items-center justify-center w-6 h-6 rounded-full bg-white text-primary shrink-0 shadow-xs">
@@ -174,7 +174,7 @@ export const EventOptionsSelection: React.FC<EventOptionsSelectionProps> = ({
   return (
     <EventOptionsModal
       open={open}
-      onOpenChange={onOpenChange || (() => {})}
+      onOpenChange={onOpenChange || (() => { })}
       onContinue={onContinue}
     />
   );

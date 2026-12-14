@@ -65,34 +65,47 @@ export const Event = (props: EventProps) => {
         id,
       }}
       className={cn(
-        "rounded-2xl bg-cover relative block min-h-64 sm:min-h-80",
+        "rounded-3xl relative flex flex-col justify-between p-4 sm:p-5 gap-10 min-h-[260px] sm:min-h-[300px] overflow-hidden shadow-sm",
         className,
       )}
       style={{
-        background: `url('${imageURL}')`,
+        backgroundImage: `url('${imageURL}')`,
         backgroundPosition: "center",
         backgroundSize: "cover",
-        backgroundColor: "rgb(55 19 127 / 0.1)",
+        backgroundColor: "#4A2E25",
       }}
       ref={nodeRef}
     >
-      <div className="absolute rounded-full px-4 py-1.5 text-accent font-black top-5 right-5 bg-white text-sm">
-        {hasMultipletTickets && "From"} {formatCurrency(price, currency)}
+      {/* Top-right Price Pill */}
+      <div
+        className={cn(
+          "self-end rounded-full px-4 py-1.5 bg-white font-extrabold text-sm shadow-xs",
+          hasMultipletTickets ? "text-accent" : "text-primary",
+        )}
+      >
+        {hasMultipletTickets && "From "}
+        {formatCurrency(price, currency)}
       </div>
 
-      <div className="p-4 bg-white text-primary absolute rounded-xl space-y-2.5 left-0 right-0 bottom-5 mx-auto w-[90%]">
-        <p className="font-bold text-sm first-letter:uppercase">{title}</p>
+      {/* Bottom Floating White Details Card */}
+      <div className="w-full p-4 sm:p-5 bg-white text-primary rounded-2xl space-y-2 shadow-sm">
+        <p className="font-extrabold text-base sm:text-lg first-letter:uppercase leading-snug">
+          {title}
+        </p>
+
         <EventDetail
           icon={MapPin}
           content={
             props.meetingLink ? "Online" : props.location ? props.location : ""
           }
         />
-        <div className="flex space-x-2.5">
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
           <EventDetail icon={Calendar} content={relativeDate} />
           <EventDetail icon={Clock} content={relativeTime} />
         </div>
-        {availableTickets && (
+
+        {typeof availableTickets === "number" && availableTickets > 0 && (
           <EventDetail
             icon={Ticket}
             content={`${availableTickets} Spots Available`}
@@ -105,13 +118,13 @@ export const Event = (props: EventProps) => {
 
 export const EventSkeletonLoader = () => {
   return (
-    <div className="w-full min-h-64 sm:min-h-80 rounded-2xl bg-gray-300 animate-pulse" />
+    <div className="w-full min-h-[260px] sm:min-h-[300px] rounded-3xl bg-gray-300 animate-pulse" />
   );
 };
 
 export const EventNotFound = ({ type }: { type?: string }) => {
   return (
-    <div className="flex items-center justify-center bg-red-100 text-red-500 rounded-2xl h-64">
+    <div className="flex items-center justify-center bg-red-100 text-red-500 rounded-3xl h-64">
       <span className="text-sm font-semibold">
         No {type || "active"} event found
       </span>
@@ -122,16 +135,11 @@ export const EventNotFound = ({ type }: { type?: string }) => {
 const EventDetail = ({ icon, content }: DetailProps) => {
   const Icon = icon;
   return (
-    <div className="flex items-start space-x-1 font-semibold text-xs">
-      <div
-        style={{
-          width: "16px",
-          height: "16px",
-        }}
-      >
+    <div className="flex items-start space-x-1.5 font-semibold text-xs sm:text-sm">
+      <div className="w-4 h-4 shrink-0 mt-0.5">
         <Icon className="fill-primary stroke-white" size={16} />
       </div>
-      <span>{content}</span>
+      <span className="leading-snug">{content}</span>
     </div>
   );
 };

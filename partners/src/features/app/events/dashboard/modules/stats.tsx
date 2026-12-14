@@ -1,10 +1,7 @@
 "use client";
 
-import { Coins, Landmark, Ticket, UsersRound } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/helpers/text";
 import { useSearch } from "@tanstack/react-router";
-import backgroundImage from "../assets/event-dashboard-bg.png";
 
 type StatProps = {
   pledge: number;
@@ -21,58 +18,47 @@ export const Stats = ({ ticket, signups, todayDonations }: StatProps) => {
     from: "/app/events/$id/dashboard/",
   });
 
-  const stats = [
-    {
-      title: "Donations",
-      value: formatCurrency(todayDonations, currency),
-      icon: Landmark,
-    },
-    {
-      title: "Tickets Sold",
-      value: ticket.sold.toLocaleString(),
-      icon: Ticket,
-    },
-    {
-      title: "Total Ticket Revenue",
-      value: formatCurrency(ticket.revenue, currency),
-      icon: Coins,
-    },
-    {
-      title: "Event Sign-Ups",
-      value: signups.toLocaleString(),
-      icon: UsersRound,
-    },
-  ];
-
   return (
-    <div className="grid grid-cols-2 gap-4 sm:gap-5">
-      {stats.map((stat, index, list) => {
-        const Icon = stat.icon;
-        return (
-          <div
-            style={{
-              backgroundImage: `url(${backgroundImage})`,
-              backgroundSize: "cover",
-            }}
-            key={index}
-            className={cn(
-              "rounded-2xl bg-secondary p-5 space-y-2.5 text-white",
-              index === 0 && "bg-primary",
-              list.length % 2 !== 0 && "last:col-span-2",
-            )}
-          >
-            <div className="p-2 rounded-lg bg-white/20 w-10 h-10 flex items-center justify-center">
-              <Icon size="24" />
-            </div>
-            <div className="space-y-1">
-              <h4 className="text-sm font-bold">{stat.title}</h4>
-              <h2 className="text-2xl font-semibold max-w-[90%] overflow-hidden">
-                {stat.value}
-              </h2>
-            </div>
-          </div>
-        );
-      })}
+    <div
+      style={{
+        background:
+          "linear-gradient(135deg, #8F43FF 0%, #8338EC 50%, #7428E0 100%)",
+      }}
+      className="rounded-3xl bg-gradient-to-br from-[#8F43FF] via-[#8338EC] to-[#7428E0] p-6 text-white shadow-md space-y-5"
+    >
+      {/* Top Revenue Section */}
+      <div className="space-y-1">
+        <p className="text-sm font-medium text-white/90">Ticket revenue</p>
+        <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
+          {formatCurrency(Number(ticket.revenue || 0), currency)}
+        </h2>
+      </div>
+
+      <hr className="border-white/25" />
+
+      {/* Bottom 3-Column Metrics */}
+      <div className="grid grid-cols-3 gap-3 items-start">
+        <div className="space-y-0.5">
+          <p className="text-xl font-extrabold leading-tight text-white">
+            {Number(ticket.sold || 0).toLocaleString()}
+          </p>
+          <p className="text-xs font-medium text-white/85">Tickets sold</p>
+        </div>
+
+        <div className="space-y-0.5">
+          <p className="text-xl font-extrabold leading-tight text-white">
+            {Number(signups || 0).toLocaleString()}
+          </p>
+          <p className="text-xs font-medium text-white/85">Event sign-up</p>
+        </div>
+
+        <div className="space-y-0.5 text-right sm:text-left">
+          <p className="text-xl font-extrabold leading-tight truncate text-white">
+            {formatCurrency(Number(todayDonations || 0), currency)}
+          </p>
+          <p className="text-xs font-medium text-white/85">Donations</p>
+        </div>
+      </div>
     </div>
   );
 };

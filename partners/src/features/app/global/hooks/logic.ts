@@ -3,6 +3,11 @@ import { persist, createJSONStorage } from "zustand/middleware";
 
 export type EventTypeOption = "in-person" | "online" | "hybrid" | "waitlist";
 
+export type PromoCodeState = {
+  code: string;
+  discount: number;
+};
+
 type EventFormBase = {
   absorbFees: boolean;
   photo: File | string | undefined;
@@ -13,10 +18,8 @@ type EventFormBase = {
     id: string;
     image: string;
   };
-  promoCode?: {
-    code: string;
-    discount: number;
-  };
+  promoCode?: PromoCodeState;
+  promoCodes?: PromoCodeState[];
   subCategory?: {
     name: string;
     id: string;
@@ -134,6 +137,7 @@ export const defaultValue: EventFormState = {
   isOnlineEvent: false,
   meetingLink: "",
   isRefundable: false,
+  promoCodes: [],
   headliners: [],
   products: [],
   foodMenu: {
