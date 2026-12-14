@@ -96,8 +96,8 @@ export const PreLaunch = () => {
             resolvedType === "online"
                 ? !meetingLink?.trim()
                 : resolvedType === "hybrid"
-                  ? !address?.trim() || !meetingLink?.trim()
-                  : !address?.trim();
+                    ? !address?.trim() || !meetingLink?.trim()
+                    : !address?.trim();
 
         const hasMissingRequired =
             !name?.trim() ||
@@ -248,8 +248,8 @@ export const PreLaunch = () => {
                                     {formState.meetingLink
                                         ? "Online"
                                         : formState.address
-                                          ? formState.address
-                                          : "Location TBD"}
+                                            ? formState.address
+                                            : "Location TBD"}
                                 </span>
                             </div>
 
@@ -317,7 +317,7 @@ export const PreLaunch = () => {
                 </div>
 
                 {/* Charity Partners Badge & Button (Untouched design + modal edit) */}
-                {formState.eventType !== "waitlist" && (
+                {(formState.eventType !== "waitlist" && charityPartners.length > 0) && (
                     <div className="flex flex-col items-center text-center space-y-2.5 px-4">
                         <span className="px-3.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-extrabold inline-block">
                             Charity Partner (s)
