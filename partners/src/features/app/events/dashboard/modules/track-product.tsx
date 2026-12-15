@@ -4,11 +4,21 @@ import { useEventProductPurchasesQuery } from "../hooks/query";
 import { formatCurrency } from "@/helpers/text";
 import { CurrencyCode } from "@/stores/currency";
 import { ItemNotFound } from "@/modules/units/card/not-found";
+import { cn } from "@/lib/utils";
+
+type CreatedProductItem = {
+  _id?: string;
+  title?: string;
+  price?: number;
+  description?: string;
+  image?: string;
+};
 
 type TrackProductProps = {
   eventId: string;
   organizerId?: string;
   currency?: CurrencyCode;
+  products?: CreatedProductItem[];
   onBack: () => void;
 };
 
@@ -39,8 +49,10 @@ export const TrackProduct = ({
   eventId,
   organizerId,
   currency,
+  products = [],
   onBack,
 }: TrackProductProps) => {
+  const [activeTab, setActiveTab] = useState<"purchases" | "created">("purchases");
   const [showAllProducts, setShowAllProducts] = useState(false);
 
   const { data: productPurchases = [], isPending: isLoadingProducts } =
@@ -67,7 +79,72 @@ export const TrackProduct = ({
         </h1>
       </div>
 
-      {/* Track Product List Card */}
+      {/* Tabs */}
+      <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-zinc-100 border border-zinc-200/70">
+        <button
+          type="button"
+          onClick={() => setActiveTab("purchases")}
+          className={cn(
+            "py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer",
+            activeTab === "purchases"
+              ? "bg-primary text-white shadow-xs"
+              : "text-primary/70 hover:text-primary",
+          )}
+        >
+          Purchased ({productPurchases.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("created")}
+          className={cn(
+            "py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer",
+            activeTab === "created"
+              ? "bg-primary text-white shadow-xs"
+              : "text-primary/70 hover:text-primary",
+          )}
+        >
+          Created Products ({products.length})
+        </button>
+      </div>
+
+      {activeTab === "created" ? (
+        <div className="rounded-2xl border border-zinc-200 bg-white divide-y divide-zinc-100 shadow-xs overflow-hidden">
+          {products.length > 0 ? (
+            products.map((prod, idx) => (
+              <div
+                key={prod._id || idx}
+                className="p-3.5 sm:p-4 flex items-center justify-between gap-3"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <img
+                    src={prod.image || "/image/input-preview.jpg"}
+                    alt={prod.title || "Product"}
+                    className="w-11 h-11 rounded-xl object-cover shrink-0 bg-zinc-100 border border-zinc-100"
+                  />
+                  <div className="min-w-0 space-y-0.5">
+                    <h4 className="font-extrabold text-sm text-primary truncate">
+                      {prod.title || "Product"}
+                    </h4>
+                    {prod.description && (
+                      <p className="text-[11px] sm:text-xs font-medium text-zinc-600 line-clamp-2">
+                        {prod.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <p className="font-extrabold text-sm sm:text-base text-primary shrink-0">
+                  {formatCurrency((prod.price || 0) * 100, currency)}
+                </p>
+              </div>
+            ))
+          ) : (
+            <div className="p-6">
+              <ItemNotFound message="No Products Created" />
+            </div>
+          )}
+        </div>
+      ) : (
+      /* Track Product List Card */
       <div className="space-y-2">
         <div className="rounded-2xl border border-zinc-200 bg-white divide-y divide-zinc-100 shadow-xs overflow-hidden">
           {isLoadingProducts ? (
@@ -142,6 +219,7 @@ export const TrackProduct = ({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 };

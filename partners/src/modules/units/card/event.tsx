@@ -143,14 +143,14 @@ export const EventNotFound = ({ type }: { type?: string }) => {
 const EventDetail = ({ icon, content, iconClassName }: DetailProps) => {
   const Icon = icon;
   return (
-    <div className="flex items-start space-x-1.5 font-semibold text-xs sm:text-sm">
-      <div className="w-4 h-4 shrink-0 mt-0.5">
+    <div className="flex items-center space-x-1.5 font-semibold text-xs sm:text-sm">
+      <div className="w-4 h-4 shrink-0 ">
         <Icon
           className={cn("fill-primary stroke-white", iconClassName)}
           size={16}
         />
       </div>
-      <span className="leading-snug">{content}</span>
+      <span className=" mt-[1px] ">{content}</span>
     </div>
   );
 };

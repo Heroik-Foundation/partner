@@ -103,12 +103,12 @@ export const Highlight = (props: HighlightProps) => {
 
         {props.location && props.meetingLink ? (
           <div className="space-y-2">
-            <div className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-primary">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-primary">
               <MapPin
                 size={16}
-                className="fill-primary stroke-white shrink-0 mt-0.5"
+                className="fill-primary stroke-white shrink-0"
               />
-              <span className="leading-snug">{props.location}</span>
+              <span className="leading-snug mt-[1px]">{props.location}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-primary">
@@ -180,7 +180,7 @@ export const Highlight = (props: HighlightProps) => {
               size={16}
               className="fill-primary stroke-white shrink-0"
             />
-            <span>{relativeDate || "TBD"}</span>
+            <span className="mt-[1px]">{relativeDate || "TBD"}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <Clock size={16} className="fill-primary stroke-white shrink-0" />

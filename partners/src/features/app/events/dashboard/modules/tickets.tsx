@@ -1,26 +1,12 @@
 "use client";
 
 import { useEventMembersTicketPurchasesQuery } from "../hooks/query";
-import { Link, useParams } from "@tanstack/react-router";
+import { useParams } from "@tanstack/react-router";
 import { Fragment } from "react";
 import { ItemNotFound } from "@/modules/units/card/not-found";
 import { getReadableTime } from "@/helpers/time";
 import { formatCurrency } from "@/helpers/text";
-import {
-  BanknoteArrowDownIcon,
-  ChevronLeft,
-  MoreVerticalIcon,
-  ShoppingBag,
-  Users,
-  UtensilsCrossed,
-} from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/modules/ui/dropdown-menu";
-import { cn } from "@/lib/utils";
+import { ChevronLeft } from "lucide-react";
 
 type TicketSalesProps = {
   onBack?: () => void;
@@ -69,93 +55,6 @@ export const TicketSales = ({ onBack }: TicketSalesProps) => {
           </div>
         )}
 
-        <DropdownMenu>
-          <DropdownMenuTrigger>
-            <MoreVerticalIcon className="text-primary" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-[230px]">
-            <DropdownMenuItem
-              asChild
-              className={cn(
-                "h-[44px] text-primary focus:text-primary cursor-pointer",
-              )}
-            >
-              <Link
-                to="/app/events/$id/refunds"
-                params={{
-                  id: String(id),
-                }}
-                className="flex items-center gap-2.5 w-full"
-              >
-                <BanknoteArrowDownIcon className="w-4 h-4 shrink-0" />
-                <span className="text-sm font-bold">Manage Refunds</span>
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              asChild
-              className={cn(
-                "h-[44px] text-primary focus:text-primary cursor-pointer",
-              )}
-            >
-              <Link
-                to="/app/events/$id/dashboard"
-                params={{
-                  id: String(id),
-                }}
-                search={(prev) => ({
-                  ...prev,
-                  view: "product",
-                })}
-                className="flex items-center gap-2.5 w-full"
-              >
-                <ShoppingBag className="w-4 h-4 shrink-0" />
-                <span className="text-sm font-bold">Track Product</span>
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              asChild
-              className={cn(
-                "h-[44px] text-primary focus:text-primary cursor-pointer",
-              )}
-            >
-              <Link
-                to="/app/events/$id/dashboard"
-                params={{
-                  id: String(id),
-                }}
-                search={(prev) => ({
-                  ...prev,
-                  view: "meal-drinks",
-                })}
-                className="flex items-center gap-2.5 w-full"
-              >
-                <UtensilsCrossed className="w-4 h-4 shrink-0" />
-                <span className="text-sm font-bold">Meal / Drinks Chosen</span>
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              asChild
-              className={cn(
-                "h-[44px] text-primary focus:text-primary cursor-pointer",
-              )}
-            >
-              <Link
-                to="/app/events/$id/dashboard"
-                params={{
-                  id: String(id),
-                }}
-                search={(prev) => ({
-                  ...prev,
-                  view: "guest-list",
-                })}
-                className="flex items-center gap-2.5 w-full"
-              >
-                <Users className="w-4 h-4 shrink-0" />
-                <span className="text-sm font-bold">Track Guest List</span>
-              </Link>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
 
       <div className="space-y-4">
