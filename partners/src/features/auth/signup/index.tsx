@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import PlaceAutocomplete from "@/modules/units/form/address";
 import { Textarea } from "@/modules/ui/textarea";
 import { Link } from "@tanstack/react-router";
+import { ArrowRightCircle } from "lucide-react";
 
 const SignUp = () => {
   const { form, setForm } = useAuthStore();
@@ -19,7 +20,7 @@ const SignUp = () => {
 
   return (
     <form
-      className="space-y-10"
+      className="space-y-10 lg:space-y-6 lg:max-w-md lg:mx-auto lg:py-4"
       onSubmit={(event) => {
         event.preventDefault();
 
@@ -43,21 +44,25 @@ const SignUp = () => {
         <img
           src="/logo/logo-purple.svg"
           alt=""
-          className="size-11 lg:size-24"
+          className="size-11 lg:hidden"
         />
-        <div className="space-y-2.5">
-          <h1 className="text-primary font-bold text-3xl">Hiroek</h1>
-
-          <p className="text font-semibold text-primary">
-            Event Creator Platform <br />
-            Built for <span className="text-accent">Creators</span>. Designed
-            For <span className="text-accent">Growth</span>.
+        <div className="space-y-1.5 lg:space-y-2">
+          <h1 className="text-primary font-bold text-3xl lg:text-2xl">
+            Hiroek
+          </h1>
+          <p className="hidden lg:block text-xs font-semibold text-primary">
+            Event CRM Platform
+          </p>
+          <p className="text font-semibold text-primary lg:text-sm">
+            Run <span className="text-accent">Event</span>. Own Your{" "}
+            <span className="text-accent">Audience</span>. Drive Repeat{" "}
+            <span className="text-accent">Growth</span>.
           </p>
         </div>
       </div>
       <div className="text-center">
         <h1 className="font-black text-primary text-2xl font-axiforma">
-          Signup
+          Sign Up
         </h1>
       </div>
       <FormContent>
@@ -143,8 +148,16 @@ const SignUp = () => {
       </FormContent>
 
       <FormFooter>
-        <Button isPending={isPending} className="w-full" size="lg">
-          Sign Up
+        <Button
+          isPending={isPending}
+          className="w-full rounded-full flex items-center justify-center gap-2"
+          size="lg"
+        >
+          <span>Sign Up</span>
+          <ArrowRightCircle
+            size={18}
+            className="hidden lg:inline-block fill-white stroke-primary"
+          />
         </Button>
 
         <ul className="mx-auto w-fit text-center mt-5 space-y-5">

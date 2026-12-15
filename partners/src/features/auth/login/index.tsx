@@ -14,6 +14,7 @@ import { Label } from "@/modules/ui/label";
 import { handleInputChangeEvent } from "../global/helpers/input";
 import { useLoginMutation } from "./hooks/mutation";
 import { toast } from "sonner";
+import { ArrowRightCircle } from "lucide-react";
 
 const Login = () => {
   const { form, setForm } = useAuthStore();
@@ -21,7 +22,7 @@ const Login = () => {
 
   return (
     <form
-      className="space-y-10"
+      className="space-y-8 lg:space-y-6 lg:max-w-md lg:mx-auto lg:py-8"
       onSubmit={(event) => {
         event.preventDefault();
 
@@ -32,25 +33,29 @@ const Login = () => {
         }
       }}
     >
-      <div className="flex flex-col items-center justify-center text-center">
+      <div className="flex flex-col items-center justify-center text-center lg:items-start lg:text-left">
         <img
           src="/logo/logo-purple.svg"
           alt=""
-          className="size-11 lg:size-24"
+          className="size-11 lg:hidden"
         />
-        <div className="space-y-2.5">
-          <h1 className="text-primary font-bold text-3xl">Hiroek</h1>
-
-          <p className="text font-semibold text-primary">
-            Event Creator Platform <br />
-            Built for <span className="text-accent">Creators</span>. Designed
-            For <span className="text-accent">Growth</span>.
+        <div className="space-y-1.5 lg:space-y-2">
+          <h1 className="text-primary font-bold text-3xl lg:text-2xl">
+            Hiroek
+          </h1>
+          <p className="hidden lg:block text-xs font-semibold text-primary">
+            Event CRM Platform
+          </p>
+          <p className="text font-semibold text-primary lg:text-sm">
+            Run <span className="text-accent">Event</span>. Own Your{" "}
+            <span className="text-accent">Audience</span>. Drive Repeat{" "}
+            <span className="text-accent">Growth</span>.
           </p>
         </div>
       </div>
-      <div className="text-center">
+      <div className="text-center lg:text-left">
         <h1 className="font-black text-primary text-2xl font-axiforma">
-          Login
+          Log In
         </h1>
       </div>
       <FormContent>
@@ -77,12 +82,16 @@ const Login = () => {
       </FormContent>
       <FormFooter>
         <Button
-          className="w-full font-axiforma font-semibold text-sm"
+          className="w-full font-axiforma font-semibold text-sm rounded-full lg:rounded-full flex items-center justify-center gap-2"
           color="primary"
           size="lg"
           isPending={isPending}
         >
-          Log In
+          <span>Log In</span>
+          <ArrowRightCircle
+            size={18}
+            className="hidden lg:inline-block fill-white stroke-primary"
+          />
         </Button>
 
         <ul className="mx-auto w-fit text-center mt-5 space-y-5">

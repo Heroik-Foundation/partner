@@ -442,7 +442,7 @@ export function MarkdownPreview({
           case "paragraph":
           default:
             return (
-              <p key={idx} className={cn("whitespace-pre-wrap", paragraphClassName)}>
+              <p key={idx} className={cn("whitespace-pre-wrap text-wrap break-words ", paragraphClassName)}>
                 <RenderInline nodes={block.content} />
               </p>
             );

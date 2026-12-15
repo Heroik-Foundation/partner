@@ -60,6 +60,7 @@ const EventDashboard = () => {
         eventId={id}
         organizerId={organizerId}
         currency={resolvedCurrency}
+        products={event?.products}
         onBack={handleBackToOverview}
       />
     );
@@ -70,6 +71,7 @@ const EventDashboard = () => {
       <TrackMealDrinks
         eventId={id}
         organizerId={organizerId}
+        foodMenu={event?.foodMenu}
         onBack={handleBackToOverview}
       />
     );

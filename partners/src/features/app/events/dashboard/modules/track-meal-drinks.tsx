@@ -2,10 +2,21 @@ import { useState } from "react";
 import { ChevronLeft } from "lucide-react";
 import { useEventFoodSelectionsQuery } from "../hooks/query";
 import { ItemNotFound } from "@/modules/units/card/not-found";
+import { cn } from "@/lib/utils";
+
+type CreatedFoodMenu = {
+  enabled?: boolean;
+  categories?: {
+    _id?: string;
+    title: string;
+    options?: (string | { _id?: string; name: string })[];
+  }[];
+};
 
 type TrackMealDrinksProps = {
   eventId: string;
   organizerId?: string;
+  foodMenu?: CreatedFoodMenu;
   onBack: () => void;
 };
 
@@ -35,9 +46,13 @@ function formatTrackingDate(iso?: string): { date: string; time: string } {
 export const TrackMealDrinks = ({
   eventId,
   organizerId,
+  foodMenu,
   onBack,
 }: TrackMealDrinksProps) => {
+  const [activeTab, setActiveTab] = useState<"selections" | "created">("selections");
   const [showAllMeals, setShowAllMeals] = useState(false);
+
+  const createdCategories = foodMenu?.categories || [];
 
   const { data: foodSelections = [], isPending: isLoadingMeals } =
     useEventFoodSelectionsQuery({ organizerId, eventId });
@@ -63,7 +78,66 @@ export const TrackMealDrinks = ({
         </h1>
       </div>
 
-      {/* Meal / Drinks Chosen List Card */}
+      {/* Tabs */}
+      <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-zinc-100 border border-zinc-200/70">
+        <button
+          type="button"
+          onClick={() => setActiveTab("selections")}
+          className={cn(
+            "py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer",
+            activeTab === "selections"
+              ? "bg-primary text-white shadow-xs"
+              : "text-primary/70 hover:text-primary",
+          )}
+        >
+          Selections ({foodSelections.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("created")}
+          className={cn(
+            "py-2 px-3 rounded-lg text-xs sm:text-sm font-bold transition-all cursor-pointer",
+            activeTab === "created"
+              ? "bg-primary text-white shadow-xs"
+              : "text-primary/70 hover:text-primary",
+          )}
+        >
+          Created Menu ({createdCategories.length})
+        </button>
+      </div>
+
+      {activeTab === "created" ? (
+        <div className="rounded-2xl border border-zinc-200 bg-white divide-y divide-zinc-100 shadow-xs overflow-hidden">
+          {createdCategories.length > 0 ? (
+            createdCategories.map((cat, idx) => (
+              <div key={cat._id || idx} className="p-4 space-y-2">
+                <h4 className="font-extrabold text-sm text-primary">
+                  {cat.title}
+                </h4>
+                <div className="flex flex-wrap gap-1.5">
+                  {(cat.options || []).map((opt, oIdx) => {
+                    const label = typeof opt === "string" ? opt : opt.name;
+                    const key = typeof opt === "string" ? oIdx : opt._id || oIdx;
+                    return (
+                      <span
+                        key={key}
+                        className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-semibold"
+                      >
+                        {label}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            ))
+          ) : (
+            <div className="p-6">
+              <ItemNotFound message="No Food Menu Created" />
+            </div>
+          )}
+        </div>
+      ) : (
+      /* Meal / Drinks Chosen List Card */
       <div className="space-y-2">
         <div className="rounded-2xl border border-zinc-200 bg-white divide-y divide-zinc-100 shadow-xs overflow-hidden">
           {isLoadingMeals ? (
@@ -153,6 +227,7 @@ export const TrackMealDrinks = ({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 };
