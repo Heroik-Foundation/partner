@@ -85,10 +85,6 @@ const Ticket = (
   const isPastDeadline = salesEndDate ? isPastDate(salesEndDate) : false;
   const trimmedDetails = ticketDetails?.trim() || "";
   const isLongDetails = trimmedDetails.length > 100;
-  const displayedDetails =
-    isLongDetails && !isExpanded
-      ? `${trimmedDetails.slice(0, 100).trimEnd()}...`
-      : trimmedDetails;
 
   return (
     <li className="text-primary bg-white flex flex-col space-y-5 w-full p-4 shadow rounded-lg">
@@ -131,7 +127,9 @@ const Ticket = (
 
       {trimmedDetails && (
         <div className="text-xs sm:text-sm font-medium text-zinc-700 leading-relaxed pt-2 border-t border-zinc-100">
-          <MarkdownPreview content={displayedDetails} />
+          <div className={isLongDetails && !isExpanded ? "line-clamp-3" : ""}>
+            <MarkdownPreview content={trimmedDetails} />
+          </div>
           {isLongDetails && (
             <button
               type="button"

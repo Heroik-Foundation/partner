@@ -17,9 +17,9 @@ export const TicketsOverview = ({ previousStep }: Props) => {
   const { selectedCurrency } = useCurrencyStore();
   const { formState, deleteTicketTier, reorderTickets } = useEventFormStore();
   const tickets = formState.ticketing || [];
-
   const dragIndex = useRef<number | null>(null);
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
+  const [expandedMap, setExpandedMap] = useState<Record<number, boolean>>({});
 
   const handleDragStart = (index: number) => {
     dragIndex.current = index;
@@ -55,6 +55,12 @@ export const TicketsOverview = ({ previousStep }: Props) => {
             ticketDetails,
           } = ticket;
           const isDraggingOver = dragOverIndex === index;
+
+
+
+          const isExpanded = Boolean(expandedMap[index]);
+          const trimmedDetails = ticketDetails?.trim() || "";
+          const isLongDetails = trimmedDetails.length > 100;
 
           return (
             <li
@@ -107,9 +113,32 @@ export const TicketsOverview = ({ previousStep }: Props) => {
                   <img src={trashIcon} alt="" />
                 </Button>
               </div>
-              {ticketDetails && (
+              {/* {ticketDetails && (
                 <div className="px-4 py-2 text-xs sm:text-sm font-medium text-[#000000]">
                   <MarkdownPreview content={ticketDetails} />
+                </div>
+              )} */}
+
+
+              {trimmedDetails && (
+                <div className="text-xs sm:text-sm font-medium text-zinc-700 leading-relaxed p-2 border-t border-zinc-100">
+                  <div className={isLongDetails && !isExpanded ? "line-clamp-3" : ""}>
+                    <MarkdownPreview content={trimmedDetails} />
+                  </div>
+                  {isLongDetails && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedMap((prev) => ({
+                          ...prev,
+                          [index]: !prev[index],
+                        }))
+                      }
+                      className="mt-1 text-xs font-bold text-accent hover:underline cursor-pointer"
+                    >
+                      {isExpanded ? "View less" : "View more"}
+                    </button>
+                  )}
                 </div>
               )}
             </li>
