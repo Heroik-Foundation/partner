@@ -72,7 +72,7 @@ export const Publish = () => {
 
   const resolvedProducts = useMemo(() => {
     if (!products || products.length === 0) return undefined;
-    const valid = products.filter((p) => p.title?.trim() && Number(p.price) > 0);
+    const valid = products.filter((p) => p.title?.trim() && Number(p.price) >= 0);
     if (valid.length === 0) return undefined;
     return valid.map((p, i) => {
       let img = p.image;
@@ -117,18 +117,18 @@ export const Publish = () => {
   const locationData =
     resolvedEventType === "hybrid"
       ? {
-          address: address || "",
-          latitude: latitude ?? 0,
-          longitude: longitude ?? 0,
-          meetingLink: meetingLink || "",
-        }
+        address: address || "",
+        latitude: latitude ?? 0,
+        longitude: longitude ?? 0,
+        meetingLink: meetingLink || "",
+      }
       : resolvedEventType === "online"
         ? { meetingLink: meetingLink || "" }
         : {
-            address: address || "",
-            latitude: latitude ?? 0,
-            longitude: longitude ?? 0,
-          };
+          address: address || "",
+          latitude: latitude ?? 0,
+          longitude: longitude ?? 0,
+        };
 
   const validCharities = (fundRaiser?.recipientCharities || []).filter(
     (org) => typeof org === "string" && org.trim().length > 0,
