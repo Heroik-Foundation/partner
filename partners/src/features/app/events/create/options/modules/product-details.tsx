@@ -59,7 +59,7 @@ export const ProductDetails: React.FC<ProductDetailsProps> = ({
       return { saved: false, updated: products };
     }
 
-    if (!price || numPrice <= 0) {
+    if (price.trim() === "" || isNaN(numPrice) || numPrice < 0) {
       if (showToast) toast.error("Please enter a valid price for the product");
       return { saved: false, updated: products };
     }
