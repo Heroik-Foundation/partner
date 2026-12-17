@@ -50,13 +50,12 @@ const SignUp = () => {
           <h1 className="text-primary font-bold text-3xl lg:text-2xl">
             Hiroek
           </h1>
-          <p className="hidden lg:block text-xs font-semibold text-primary">
+          <p className=" text-sm font-semibold text-primary">
             Event CRM Platform
           </p>
-          <p className="text font-semibold text-primary lg:text-sm">
-            Run <span className="text-accent">Event</span>. Own Your{" "}
-            <span className="text-accent">Audience</span>. Drive Repeat{" "}
-            <span className="text-accent">Growth</span>.
+          <p className="text font-bold text-primary lg:text-sm">
+            Built for <span className="text-accent">Creator</span>. Designed For {" "}
+            <span className="text-accent">Growth</span>
           </p>
         </div>
       </div>
