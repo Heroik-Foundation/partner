@@ -550,7 +550,11 @@ const CreateEventOptions = () => {
 
     const isTicketStep = currentStepConfig?.title?.includes("Ticket");
     const isCustomStep = Boolean(currentStepConfig?.isCustomHeader);
-    const shouldShowDrawer = !isTicketStep && !isCustomStep && isActionDrawerOpen;
+    const shouldShowDrawer =
+        !isTicketStep &&
+        !isCustomStep &&
+        currentStepConfig?.id !== "donation" &&
+        isActionDrawerOpen;
 
     if (currentStepConfig?.isCustomHeader) {
         return (
