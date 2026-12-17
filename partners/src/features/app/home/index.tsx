@@ -53,7 +53,7 @@ const Home = () => {
 
   const activeSession = getActiveSession();
 
-  const crmLink = `https://hiroek-crm.vercel.app/auth?accessToken=${activeSession?.sessionToken}`
+  const crmLink = `http://localhost:5173/auth?accessToken=${activeSession?.sessionToken}`
 
   return (
     <div className="space-y-5 relative min-h-screen pb-16">
