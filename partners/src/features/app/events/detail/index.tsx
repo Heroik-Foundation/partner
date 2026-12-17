@@ -93,8 +93,8 @@ const EventDetail = () => {
     }
   }
 
-  const organizations = Array.isArray(event.fundRaiser?.organizations)
-    ? event.fundRaiser.organizations
+  const organizations = Array.isArray(event.fundRaiser?.recipientCharities)
+    ? event.fundRaiser?.recipientCharities
     : [];
   const isFundraiser = organizations.length >= 1;
 
