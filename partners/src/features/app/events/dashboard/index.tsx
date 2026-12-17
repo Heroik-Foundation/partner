@@ -60,6 +60,7 @@ const EventDashboard = () => {
         eventId={id}
         organizerId={organizerId}
         currency={resolvedCurrency}
+        products={event?.products}
         onBack={handleBackToOverview}
       />
     );
@@ -70,6 +71,7 @@ const EventDashboard = () => {
       <TrackMealDrinks
         eventId={id}
         organizerId={organizerId}
+        foodMenu={event?.foodMenu}
         onBack={handleBackToOverview}
       />
     );
@@ -217,7 +219,7 @@ const EventDashboard = () => {
                   </div>
                   <div className="min-w-0">
                     <p className="font-bold text-sm sm:text-base leading-snug">
-                      Meal / Drinks Chosen
+                      Track Food / Drinks Menu
                     </p>
                   </div>
                 </div>

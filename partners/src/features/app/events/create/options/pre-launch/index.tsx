@@ -30,6 +30,7 @@ import { MarkdownPreview } from "@/modules/ui/markdown-preview";
 export const PreLaunch = () => {
     const { selectedCurrency } = useCurrencyStore();
     const { formState, updateForm } = useEventFormStore();
+    const [expandedMap, setExpandedMap] = useState<Record<number, boolean>>({});
 
     const navigate = useNavigate();
 
@@ -96,8 +97,8 @@ export const PreLaunch = () => {
             resolvedType === "online"
                 ? !meetingLink?.trim()
                 : resolvedType === "hybrid"
-                  ? !address?.trim() || !meetingLink?.trim()
-                  : !address?.trim();
+                    ? !address?.trim() || !meetingLink?.trim()
+                    : !address?.trim();
 
         const hasMissingRequired =
             !name?.trim() ||
@@ -248,8 +249,8 @@ export const PreLaunch = () => {
                                     {formState.meetingLink
                                         ? "Online"
                                         : formState.address
-                                          ? formState.address
-                                          : "Location TBD"}
+                                            ? formState.address
+                                            : "Location TBD"}
                                 </span>
                             </div>
 
@@ -317,7 +318,7 @@ export const PreLaunch = () => {
                 </div>
 
                 {/* Charity Partners Badge & Button (Untouched design + modal edit) */}
-                {formState.eventType !== "waitlist" && (
+                {(formState.eventType !== "waitlist" && charityPartners.length > 0) && (
                     <div className="flex flex-col items-center text-center space-y-2.5 px-4">
                         <span className="px-3.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-extrabold inline-block">
                             Charity Partner (s)
@@ -400,49 +401,78 @@ export const PreLaunch = () => {
                         </h5>
 
                         <ul className="w-full space-y-3">
-                            {tickets.map((ticket, idx) => (
-                                <li
-                                    key={idx}
-                                    className="text-primary bg-white flex flex-col space-y-3 w-full p-4 shadow rounded-lg"
-                                >
-                                    <div className="flex items-center justify-between">
-                                        <div className="space-y-2">
-                                            <h5 className="first-letter:uppercase text-xs font-semibold">
-                                                {ticket.ticketType} Tickets
-                                            </h5>
-                                            <h2 className="font-extrabold text-base">
-                                                {selectedCurrency.symbol}
-                                                {decimalFormatter.format(ticket.ticketPrice)}{" "}
-                                                <span className="text-xs font-semibold">
-                                                    {ticket.signUpLimit > 0
-                                                        ? `${ticket.signUpLimit} Tickets Available`
-                                                        : "Per Ticket"}
-                                                </span>
-                                            </h2>
-                                            {ticket.salesEndDate && (
-                                                <span className="text-xs font-semibold block">
-                                                    Sales End On{" "}
-                                                    {formatISODate(ticket.salesEndDate).date}
-                                                </span>
-                                            )}
+                            {tickets.map((ticket, idx) => {
+
+
+                                const isExpanded = Boolean(expandedMap[idx]);
+                                const trimmedDetails = ticket?.ticketDetails?.trim() || "";
+                                const isLongDetails = trimmedDetails.length > 100;
+                                return (
+                                    <li
+                                        key={idx}
+                                        className="text-primary bg-white flex flex-col space-y-3 w-full p-4 shadow rounded-lg"
+                                    >
+                                        <div className="flex items-center justify-between">
+                                            <div className="space-y-2">
+                                                <h5 className="first-letter:uppercase text-xs font-semibold">
+                                                    {ticket.ticketType} Tickets
+                                                </h5>
+                                                <h2 className="font-extrabold text-base">
+                                                    {selectedCurrency.symbol}
+                                                    {decimalFormatter.format(ticket.ticketPrice)}{" "}
+                                                    <span className="text-xs font-semibold">
+                                                        {ticket.signUpLimit > 0
+                                                            ? `${ticket.signUpLimit} Tickets Available`
+                                                            : "Per Ticket"}
+                                                    </span>
+                                                </h2>
+                                                {ticket.salesEndDate && (
+                                                    <span className="text-xs font-semibold block">
+                                                        Sales End On{" "}
+                                                        {formatISODate(ticket.salesEndDate).date}
+                                                    </span>
+                                                )}
+                                            </div>
+
+                                            <Link
+                                                to="/app/events/create/options"
+                                                className="p-2 rounded-lg text-primary hover:bg-primary/10 transition-colors shrink-0"
+                                                title="Edit tickets"
+                                            >
+                                                <Edit3 size={18} />
+                                            </Link>
                                         </div>
 
-                                        <Link
-                                            to="/app/events/create/options"
-                                            className="p-2 rounded-lg text-primary hover:bg-primary/10 transition-colors shrink-0"
-                                            title="Edit tickets"
-                                        >
-                                            <Edit3 size={18} />
-                                        </Link>
-                                    </div>
+                                        {/* {ticket.ticketDetails && (
+                                            <div className="text-xs sm:text-sm font-medium">
+                                                <MarkdownPreview content={ticket.ticketDetails} />
+                                            </div>
+                                        )} */}
 
-                                    {ticket.ticketDetails && (
-                                        <div className="text-xs sm:text-sm font-medium">
-                                            <MarkdownPreview content={ticket.ticketDetails} />
-                                        </div>
-                                    )}
-                                </li>
-                            ))}
+                                        {trimmedDetails && (
+                                            <div className="text-xs sm:text-sm font-medium text-zinc-700 leading-relaxed border-t border-zinc-100">
+                                                <div className={isLongDetails && !isExpanded ? "line-clamp-3" : ""}>
+                                                    <MarkdownPreview content={trimmedDetails} />
+                                                </div>
+                                                {isLongDetails && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setExpandedMap((prev) => ({
+                                                                ...prev,
+                                                                [idx]: !prev[idx],
+                                                            }))
+                                                        }
+                                                        className="mt-1 text-xs font-bold text-accent hover:underline cursor-pointer"
+                                                    >
+                                                        {isExpanded ? "View less" : "View more"}
+                                                    </button>
+                                                )}
+                                            </div>
+                                        )}
+                                    </li>
+                                )
+                            })}
                         </ul>
                     </div>
                 )}

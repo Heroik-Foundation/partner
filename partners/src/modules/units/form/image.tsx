@@ -23,7 +23,7 @@ function clamp(v: number, min: number, max: number) {
 
 type NaturalSize = { w: number; h: number };
 
-function useCropEditor() {
+export function useCropEditor() {
   const [editingSrc, setEditingSrc] = useState<string | null>(null);
   const [naturalSize, setNaturalSize] = useState<NaturalSize>({ w: 0, h: 0 });
   const [imgRect, setImgRect] = useState({ w: 0, h: 0 });
@@ -427,22 +427,32 @@ export const ImageWithPreview = ({
         </label>
       </div>
 
-      {/* Crop dialog */}
-      <Dialog
-        open={!!crop.editingSrc}
-        onOpenChange={(o) => {
-          if (!o) crop.cancel();
-        }}
-      >
-        <DialogContent className="p-0 overflow-hidden border-0 bg-neutral-950 w-screen sm:w-auto max-w-[min(520px,95vw)]">
-          <div className="flex flex-col">
-            <div
-              className="relative select-none touch-none w-full"
-              style={{ cursor: crop.getCursor(crop.activeHandle) }}
-              onPointerDown={crop.onPointerDown}
-              onPointerMove={crop.onPointerMove}
-              onPointerUp={crop.onPointerUp}
-              onPointerCancel={crop.onPointerUp}
+      <ImageCropDialog crop={crop} />
+    </>
+  );
+};
+
+export const ImageCropDialog = ({
+  crop,
+}: {
+  crop: ReturnType<typeof useCropEditor>;
+}) => (
+  <>
+    <Dialog
+      open={!!crop.editingSrc}
+      onOpenChange={(o) => {
+        if (!o) crop.cancel();
+      }}
+    >
+      <DialogContent className="p-0 overflow-hidden border-0 bg-neutral-950 w-screen sm:w-auto max-w-[min(520px,95vw)]">
+        <div className="flex flex-col">
+          <div
+            className="relative select-none touch-none w-full"
+            style={{ cursor: crop.getCursor(crop.activeHandle) }}
+            onPointerDown={crop.onPointerDown}
+            onPointerMove={crop.onPointerMove}
+            onPointerUp={crop.onPointerUp}
+            onPointerCancel={crop.onPointerUp}
             >
               {crop.editingSrc && (
                 <img
@@ -580,7 +590,6 @@ export const ImageWithPreview = ({
         </DialogContent>
       </Dialog>
 
-      <canvas ref={crop.canvasRef} className="hidden" />
-    </>
-  );
-};
+    <canvas ref={crop.canvasRef} className="hidden" />
+  </>
+);

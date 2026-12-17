@@ -2,6 +2,7 @@ import React, { useRef, useState, useMemo } from "react";
 import { Camera, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fileToDataUrl } from "@/helpers/file";
+import { ImageCropDialog, useCropEditor } from "./image";
 
 interface UploadPhotoBoxProps {
   value?: string | File;
@@ -19,6 +20,7 @@ export const UploadPhotoBox: React.FC<UploadPhotoBoxProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const crop = useCropEditor();
 
   // Compute preview URL
   const resolvedPreview = useMemo(() => {
@@ -30,12 +32,13 @@ export const UploadPhotoBox: React.FC<UploadPhotoBoxProps> = ({
   }, [value, previewUrl]);
 
   const handleFile = async (file: File) => {
+    const cropped = await crop.openEditor(file);
     try {
-      const dataUrl = await fileToDataUrl(file);
+      const dataUrl = await fileToDataUrl(cropped);
       setPreviewUrl(dataUrl);
-      onChange(file);
+      onChange(cropped);
     } catch {
-      onChange(file);
+      onChange(cropped);
     }
   };
 
@@ -138,6 +141,7 @@ export const UploadPhotoBox: React.FC<UploadPhotoBoxProps> = ({
           </span>
         </div>
       )}
+      <ImageCropDialog crop={crop} />
     </div>
   );
 };
