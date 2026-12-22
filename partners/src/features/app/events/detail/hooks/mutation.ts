@@ -159,3 +159,48 @@ export function useEditHeadlinerMutation(eventId: string) {
     },
   });
 }
+
+
+export function useCreateGuestInvitationMutation(eventId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await authenticatedInstance.post(
+        `/event-partners/guest-invitations/${eventId}`,
+      );
+      return data?.data || data;
+    },
+    onSuccess: () => {
+      toast.success("Guest invitation link generated");
+      queryClient.invalidateQueries({
+        queryKey: ["guest-invitations", eventId],
+      });
+    },
+    onError: (error) => {
+      handleUserResponseToError(error as ErrorResponse);
+    },
+  });
+}
+
+export function useDeleteGuestInvitationMutation(eventId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (invitationId: string) => {
+      const { data } = await authenticatedInstance.delete(
+        `/event-partners/guest-invitations/${invitationId}`,
+      );
+      return data;
+    },
+    onSuccess: () => {
+      toast.success("Guest invitation removed");
+      queryClient.invalidateQueries({
+        queryKey: ["guest-invitations", eventId],
+      });
+    },
+    onError: (error) => {
+      handleUserResponseToError(error as ErrorResponse);
+    },
+  });
+}

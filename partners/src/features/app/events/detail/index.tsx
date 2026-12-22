@@ -4,12 +4,14 @@ import { Highlight } from "./modules/highlight";
 import { Link, useParams } from "@tanstack/react-router";
 import Info from "./modules/info";
 import { Manage } from "./modules/manage";
-import { ChevronRight, Plus } from "lucide-react";
+import { ChevronRight, LayoutList, Plus } from "lucide-react";
 import { Button } from "@/modules/ui/button";
 import { SuspenseLoader } from "@/modules/units/page/suspense";
 import { useRouteStore } from "@/hooks/router";
 import { Tickets } from "./modules/tickets";
 import { EventCountdown } from "./modules/countdown";
+import { GuestInvitationsModal } from "./modules/guest-invitations-modal";
+import { PromoCodesSection } from "./modules/promo-codes-section";
 import {
   EventHeadlinerModal,
   EditableHeadliner,
@@ -30,6 +32,7 @@ const EventDetail = () => {
     id,
   });
   const { canEditEvent } = usePermissions();
+  const [isGuestModalOpen, setIsGuestModalOpen] = useState(false);
 
   const addHeadlinerMutation = useAddHeadlinerMutation(id || "");
   const editHeadlinerMutation = useEditHeadlinerMutation(id || "");
@@ -255,6 +258,19 @@ const EventDetail = () => {
           isFundraiser={isFundraiser}
         />
 
+        {/* Promo Codes */}
+        <PromoCodesSection eventId={id} />
+
+        {/* Guest List Button */}
+        <button
+          type="button"
+          onClick={() => setIsGuestModalOpen(true)}
+          className="w-full bg-white border border-zinc-200 text-primary font-bold text-sm py-3.5 px-4 rounded-xl shadow-xs flex items-center justify-center gap-2 hover:bg-zinc-50 active:scale-[0.99] transition-all cursor-pointer"
+        >
+          <LayoutList size={18} />
+          <span>Guest List</span>
+        </button>
+
         {/* Event Countdown */}
         {!isFundraiser && event.endTime && (
           <EventCountdown startDate={event.endTime} />
@@ -263,6 +279,14 @@ const EventDetail = () => {
         {/* Manage Buttons (Edit Event / Delete Event / Duplicate Event) */}
         <Manage id={id} endDate={event.endTime} event={event} />
       </div>
+
+      {/* Guest Invitations Modal */}
+      <GuestInvitationsModal
+        open={isGuestModalOpen}
+        onClose={() => setIsGuestModalOpen(false)}
+        eventId={id}
+        eventName={event.name}
+      />
 
       {/* Headliner Detail / Edit / Delete Modal */}
       <EventHeadlinerModal
