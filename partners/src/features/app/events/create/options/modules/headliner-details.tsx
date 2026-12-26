@@ -6,6 +6,7 @@ import {
   HeadlinerState,
 } from "@/features/app/global/hooks/logic";
 import { UploadPhotoBox } from "@/modules/units/form/upload-photo-box";
+import { fileToDataUrl } from "@/helpers/file";
 import { cn } from "@/lib/utils";
 
 interface HeadlinerDetailsProps {
@@ -19,17 +20,31 @@ export const HeadlinerDetails: React.FC<HeadlinerDetailsProps> = ({
 }) => {
   const { formState, updateForm } = useEventFormStore();
 
-  const [headliners, setHeadliners] = useState<HeadlinerState[]>(() => {
-    return formState.headliners && formState.headliners.length > 0
+  const initialHeadliners =
+    formState.headliners && formState.headliners.length > 0
       ? formState.headliners
       : [];
-  });
+  const lastHeadlinerIndex =
+    initialHeadliners.length > 0 ? initialHeadliners.length - 1 : null;
+  const lastHeadliner =
+    lastHeadlinerIndex !== null
+      ? initialHeadliners[lastHeadlinerIndex]
+      : undefined;
+
+  const [headliners, setHeadliners] =
+    useState<HeadlinerState[]>(initialHeadliners);
 
   // Track which saved headliner is currently being edited (null = creating new)
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [photo, setPhoto] = useState<File | string | undefined>(undefined);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  const [editingIndex, setEditingIndex] = useState<number | null>(
+    lastHeadlinerIndex,
+  );
+  const [photo, setPhoto] = useState<File | string | undefined>(
+    lastHeadliner?.image,
+  );
+  const [name, setName] = useState(lastHeadliner?.name || "");
+  const [description, setDescription] = useState(
+    lastHeadliner?.description || "",
+  );
 
   const resetDraft = () => {
     setEditingIndex(null);
@@ -175,15 +190,20 @@ export const HeadlinerDetails: React.FC<HeadlinerDetailsProps> = ({
           </button>
         </div>
 
-        {/* Saved Headliners List (view & edit any saved headliner) */}
-        {headliners.length > 0 && (
-          <div className="space-y-2.5">
-            <span className="text-xs font-extrabold text-primary/70 uppercase tracking-wide block">
-              Saved Headliners ({headliners.length})
-            </span>
-            <div className="space-y-2">
-              {headliners.map((hl, idx) => {
-                const isActive = editingIndex === idx;
+        {/* Saved Headliners List (only items not currently in the input fields) */}
+        {(() => {
+          const otherHeadliners = headliners
+            .map((hl, idx) => ({ hl, idx }))
+            .filter(({ idx }) => idx !== editingIndex);
+          if (otherHeadliners.length === 0) return null;
+          return (
+            <div className="space-y-2.5">
+              <span className="text-xs font-extrabold text-primary/70 uppercase tracking-wide block">
+                Saved Headliners ({otherHeadliners.length})
+              </span>
+              <div className="space-y-2">
+                {otherHeadliners.map(({ hl, idx }) => {
+                  const isActive = editingIndex === idx;
                 const thumbUrl =
                   hl.image instanceof Blob
                     ? URL.createObjectURL(hl.image)
@@ -250,9 +270,10 @@ export const HeadlinerDetails: React.FC<HeadlinerDetailsProps> = ({
                   </div>
                 );
               })}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Form Content */}
         <div className="space-y-4">
@@ -262,7 +283,21 @@ export const HeadlinerDetails: React.FC<HeadlinerDetailsProps> = ({
                 Editing Headliner
               </span>
             )}
-            <UploadPhotoBox value={photo} onChange={setPhoto} />
+            <UploadPhotoBox
+              value={photo}
+              onChange={async (val) => {
+                if (val instanceof File) {
+                  try {
+                    const dataUrl = await fileToDataUrl(val);
+                    setPhoto(dataUrl);
+                    return;
+                  } catch {
+                    // fallback to File
+                  }
+                }
+                setPhoto(val);
+              }}
+            />
           </div>
 
           <div className="space-y-1.5">

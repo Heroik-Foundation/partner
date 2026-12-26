@@ -4,6 +4,8 @@ import { decimalFormatter } from "@/helpers/text";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useCallback, useState } from "react";
 import { Publish } from "./modules/publish";
+import { useAutoSaveEventDraft } from "../../hooks/drafts";
+import { DraftSaveIndicator } from "../../modules/draft-save-indicator";
 import { HeadlinerModal } from "./modules/headliner-modal";
 import { CharityPartnerModal } from "./modules/charity-partner-modal";
 import { toast } from "sonner";
@@ -28,6 +30,7 @@ import { cn } from "@/lib/utils";
 import { MarkdownPreview } from "@/modules/ui/markdown-preview";
 
 export const PreLaunch = () => {
+    const { status: autoSaveStatus } = useAutoSaveEventDraft();
     const { selectedCurrency } = useCurrencyStore();
     const { formState, updateForm } = useEventFormStore();
     const [expandedMap, setExpandedMap] = useState<Record<number, boolean>>({});
@@ -155,6 +158,7 @@ export const PreLaunch = () => {
 
     return (
         <div className="min-h-screen pb-36 bg-zinc-50/40">
+            <DraftSaveIndicator status={autoSaveStatus} />
             {/* Hero Image Card + Event Details Card (Matches Event Detail Page) */}
             <div className="w-[92%] max-w-lg mx-auto pt-4 space-y-4">
                 {/* Rounded Event Image Card with Floating Controls */}

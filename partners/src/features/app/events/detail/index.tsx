@@ -96,6 +96,9 @@ const EventDetail = () => {
     }
   }
 
+  console.log(event);
+
+
   const organizations = Array.isArray(event.fundRaiser?.recipientCharities)
     ? event.fundRaiser?.recipientCharities
     : [];

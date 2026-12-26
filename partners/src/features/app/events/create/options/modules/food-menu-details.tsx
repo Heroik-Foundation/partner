@@ -20,17 +20,28 @@ export const FoodMenuDetails: React.FC<FoodMenuDetailsProps> = ({
 }) => {
   const { formState, updateForm } = useEventFormStore();
 
-  const [categories, setCategories] = useState<FoodMenuCategoryState[]>(() => {
-    return formState.foodMenu?.categories &&
-      formState.foodMenu.categories.length > 0
+  const initialCategories =
+    formState.foodMenu?.categories && formState.foodMenu.categories.length > 0
       ? formState.foodMenu.categories
       : [];
-  });
+  const lastCategoryIndex =
+    initialCategories.length > 0 ? initialCategories.length - 1 : null;
+  const lastCategory =
+    lastCategoryIndex !== null ? initialCategories[lastCategoryIndex] : undefined;
+
+  const [categories, setCategories] =
+    useState<FoodMenuCategoryState[]>(initialCategories);
 
   // Track which saved category is currently being edited (null = creating new)
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [title, setTitle] = useState("Starter");
-  const [options, setOptions] = useState<string[]>([""]);
+  const [editingIndex, setEditingIndex] = useState<number | null>(
+    lastCategoryIndex,
+  );
+  const [title, setTitle] = useState(lastCategory?.title || "Starter");
+  const [options, setOptions] = useState<string[]>(() =>
+    lastCategory?.options && lastCategory.options.length > 0
+      ? lastCategory.options.map((o) => o.name)
+      : [""],
+  );
 
   const handleAddOption = () => {
     setOptions((prev) => [...prev, ""]);
@@ -229,15 +240,20 @@ export const FoodMenuDetails: React.FC<FoodMenuDetailsProps> = ({
           </button>
         </div>
 
-        {/* Saved Food Menus List (view & edit any saved menu) */}
-        {categories.length > 0 && (
-          <div className="space-y-2.5">
-            <span className="text-xs font-extrabold text-primary/70 uppercase tracking-wide block">
-              Saved Menus ({categories.length})
-            </span>
-            <div className="space-y-2">
-              {categories.map((cat, idx) => {
-                const isActive = editingIndex === idx;
+        {/* Saved Food Menus List (only items not currently in the input fields) */}
+        {(() => {
+          const otherCategories = categories
+            .map((cat, idx) => ({ cat, idx }))
+            .filter(({ idx }) => idx !== editingIndex);
+          if (otherCategories.length === 0) return null;
+          return (
+            <div className="space-y-2.5">
+              <span className="text-xs font-extrabold text-primary/70 uppercase tracking-wide block">
+                Saved Menus ({otherCategories.length})
+              </span>
+              <div className="space-y-2">
+                {otherCategories.map(({ cat, idx }) => {
+                  const isActive = editingIndex === idx;
                 return (
                   <div
                     key={idx}
@@ -293,9 +309,10 @@ export const FoodMenuDetails: React.FC<FoodMenuDetailsProps> = ({
                   </div>
                 );
               })}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Form Content */}
         <div className="space-y-4">

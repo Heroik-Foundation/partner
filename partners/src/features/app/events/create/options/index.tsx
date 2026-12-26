@@ -27,6 +27,12 @@ import { FoodMenuDetails } from "./modules/food-menu-details";
 import { ProductDetails } from "./modules/product-details";
 import { HeadlinerDetails } from "./modules/headliner-details";
 import { useMultistep } from "./hooks/multistep";
+import {
+    buildDraftPayloadFromFormState,
+    useAutoSaveEventDraft,
+    useUpdateEventDraftMutation,
+} from "../hooks/drafts";
+import { DraftSaveIndicator } from "../modules/draft-save-indicator";
 
 interface StepConfig {
     id:
@@ -56,6 +62,16 @@ const CreateEventOptions = () => {
         recalculateTicketIndex,
     } = useEventFormStore();
     const navigate = useNavigate();
+    const updateDraftMutation = useUpdateEventDraftMutation(formState.draftId, {
+        silent: true,
+    });
+    const { status: autoSaveStatus } = useAutoSaveEventDraft();
+
+    const syncDraftIfActive = useCallback(() => {
+        const latestState = useEventFormStore.getState().formState;
+        if (!latestState.draftId) return;
+        updateDraftMutation.mutate(buildDraftPayloadFromFormState(latestState));
+    }, [updateDraftMutation]);
 
     const [isCancellationDrawerOpen, setIsCancellationDrawerOpen] =
         useState(false);
@@ -230,13 +246,14 @@ const CreateEventOptions = () => {
             }
 
             const hasAny = sel.donation || sel.foodMenu || sel.product || sel.headliner;
+            syncDraftIfActive();
             if (!hasAny) {
                 navigate({ to: "/app/events/create/pre-launch" });
             } else {
                 setCurrentStepIndex(4);
             }
         },
-        [updateForm, navigate, setCurrentStepIndex],
+        [updateForm, navigate, setCurrentStepIndex, syncDraftIfActive],
     );
 
     const currentStepConfig = useMemo(() => {
@@ -432,10 +449,12 @@ const CreateEventOptions = () => {
                 setCurrentStepIndex(2);
                 return;
             }
+            syncDraftIfActive();
             navigate({ to: "/app/events/create/pre-launch" });
             return;
         }
 
+        syncDraftIfActive();
         isNavigatingRef.current = true;
         if (currentStepConfig?.id === "ticket") {
             setCurrentStepIndex(3);
@@ -461,6 +480,7 @@ const CreateEventOptions = () => {
         setCurrentStepIndex,
         currentStepConfig?.id,
         currentStepConfig?.isCustomHeader,
+        syncDraftIfActive,
     ]);
 
     useEffect(() => {
@@ -559,6 +579,10 @@ const CreateEventOptions = () => {
     if (currentStepConfig?.isCustomHeader) {
         return (
             <div className="w-full min-h-[calc(100vh-100px)] py-4">
+                <DraftSaveIndicator
+                    status={autoSaveStatus}
+                    isSaving={updateDraftMutation.isPending}
+                />
                 {stepComponent}
                 <EventOptionsModal
                     open={isOptionsModalOpen}
@@ -571,6 +595,10 @@ const CreateEventOptions = () => {
 
     return (
         <Fragment>
+            <DraftSaveIndicator
+                status={autoSaveStatus}
+                isSaving={updateDraftMutation.isPending}
+            />
             <EventOptionsModal
                 open={isOptionsModalOpen}
                 onOpenChange={setIsOptionsModalOpen}

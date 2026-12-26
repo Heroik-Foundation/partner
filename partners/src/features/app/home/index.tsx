@@ -16,9 +16,10 @@ import {
 import { Carousel, CarouselContent, CarouselItem } from "@/modules/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
 import { Link } from "@tanstack/react-router";
-import { BanknoteArrowUpIcon, LayoutGridIcon } from "lucide-react";
+import { BanknoteArrowUpIcon, FileEdit, LayoutGridIcon } from "lucide-react";
 import { getActiveSession } from "@/lib/session";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useEventDraftsQuery } from "../events/create/hooks/drafts";
 
 const Home = () => {
   const { data: user } = useUserPropertiesQuery();
@@ -35,6 +36,8 @@ const Home = () => {
       userId: user?._id,
       eventFilter: "future",
     });
+
+  const { data: drafts = [] } = useEventDraftsQuery();
 
   // const { data: channels, isPending: isFetchingChannels } =
   //   useUserChannelsQuery({
@@ -177,6 +180,47 @@ const Home = () => {
           !isFetchingFutureEvents &&
           !isFetchingPresentEvents && <EventNotFound />}
       </Content>
+
+      {drafts.length > 0 && (
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base sm:text-lg font-extrabold text-primary">
+              Draft Events ({drafts.length})
+            </h3>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {drafts.map((draft) => {
+              const draftId = draft._id || draft.id;
+              if (!draftId) return null;
+              return (
+                <Link
+                  key={draftId}
+                  to="/app/events/create"
+                  search={{ draftId } as any}
+                  className="p-4 rounded-2xl bg-white border border-primary/20 shadow-xs hover:border-primary transition-all flex items-center justify-between gap-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                      <FileEdit size={18} />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-extrabold text-sm text-primary truncate">
+                        {draft.name || "Untitled Draft"}
+                      </p>
+                      <p className="text-xs text-zinc-500 truncate">
+                        {draft.address || draft.meetingLink || "Draft event"}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-bold text-primary shrink-0">
+                    Resume
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
     </div>
   );

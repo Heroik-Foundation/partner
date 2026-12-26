@@ -1,5 +1,6 @@
 import { ErrorResponse, handleUserResponseToError } from "@/helpers/error";
 import { authenticatedInstance } from "@/lib/axios";
+import { frmz } from "@/lib/frmz";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -197,6 +198,40 @@ export function useDeleteGuestInvitationMutation(eventId: string) {
       toast.success("Guest invitation removed");
       queryClient.invalidateQueries({
         queryKey: ["guest-invitations", eventId],
+      });
+    },
+    onError: (error) => {
+      handleUserResponseToError(error as ErrorResponse);
+    },
+  });
+}
+
+
+export function useUpdateCharityPartnersMutation(eventId: string) {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (recipientCharities: string[]) => {
+      const { getFormData } = frmz({
+        fundRaiser: {
+          recipientCharities,
+        },
+      });
+      const { data } = await authenticatedInstance.patch(
+        `/event-partners/update-event/${eventId}`,
+        getFormData(),
+      );
+      return data;
+    },
+    onSuccess: async () => {
+      toast.success("Charity partner added");
+      await queryClient.invalidateQueries({
+        predicate: (query) =>
+          query.queryKey.includes("event-details") ||
+          query.queryKey.includes("user-events"),
+      });
+      await queryClient.refetchQueries({
+        queryKey: ["event-details", eventId],
       });
     },
     onError: (error) => {

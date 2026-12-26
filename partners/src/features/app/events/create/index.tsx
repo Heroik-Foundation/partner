@@ -11,15 +11,30 @@ import { Label } from "@/modules/ui/label";
 import { ImageWithPreview } from "@/modules/units/form/image";
 import { Fragment } from "react/jsx-runtime";
 import { Header } from "../../global/header";
+import {
+  useAutoSaveEventDraft,
+  useCreateEventDraftMutation,
+  useEventDraftByIdQuery,
+  useUpdateEventDraftMutation,
+} from "./hooks/drafts";
+import { useEventCategoriesQuery } from "./hooks/query";
+import { DraftSaveIndicator } from "./modules/draft-save-indicator";
+import { convertDateTimeInputToISOString } from "@/helpers/time";
+import {
+  safeExtractDate,
+  safeGetTimeFromISO,
+} from "@/features/app/events/edit/helpers/time";
+import { getSafeCoordinate } from "@/features/app/events/edit/helpers/location";
+import { useEffect } from "react";
 
 import { ArrowRight, ChevronRight, Video } from "lucide-react";
 
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   useEventFormStore,
   EventTypeOption,
 } from "../../global/hooks/logic";
-import { fileToDataUrl } from "@/helpers/file";
+import { dataUrlToFile, fileToDataUrl, isDataUrl } from "@/helpers/file";
 
 import PlaceAutocomplete from "@/modules/units/form/address";
 import { useMapStore } from "@/stores/maps";
@@ -41,7 +56,7 @@ const EVENT_TYPE_TITLES: Record<EventTypeOption, string> = {
 };
 
 const CreateEvent = () => {
-  const { formState, updateForm, reset } = useEventFormStore();
+  const { formState, updateForm, setFormState, reset } = useEventFormStore();
   const { resetStore } = useMapStore();
   const navigate = useNavigate();
 
@@ -157,6 +172,185 @@ const CreateEvent = () => {
       return;
     }
 
+    void handleSaveDraftAndContinue();
+  };
+
+  const { status: autoSaveStatus } = useAutoSaveEventDraft();
+
+  const search = useSearch({ strict: false }) as { draftId?: string };
+  const draftIdParam = search?.draftId;
+  const activeDraftId = formState.draftId || draftIdParam;
+  const { data: draftData } = useEventDraftByIdQuery(draftIdParam);
+  const { data: categoriesData } = useEventCategoriesQuery();
+  const [hydratedDraftId, setHydratedDraftId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!draftData || !draftIdParam) return;
+    const isInitialHydration = hydratedDraftId !== draftIdParam;
+
+    try {
+      const safeTime = (val?: string) => {
+        if (!val || isNaN(Date.parse(val))) return "";
+        try {
+          return safeGetTimeFromISO(val);
+        } catch {
+          return "";
+        }
+      };
+      const safeDate = (val?: string) => {
+        if (!val || isNaN(Date.parse(val))) return "";
+        try {
+          return safeExtractDate(val);
+        } catch {
+          return "";
+        }
+      };
+      const safeCoord = (coords: unknown, idx: number) => {
+        try {
+          return Array.isArray(coords)
+            ? getSafeCoordinate(coords, idx)
+            : undefined;
+        } catch {
+          return undefined;
+        }
+      };
+
+      const categoryList = categoriesData?.pages || [];
+      const matchedCategory =
+        typeof draftData.category === "string"
+          ? categoryList.find(
+            (c: any) =>
+              c?._id === draftData.category || c?.id === draftData.category,
+          )
+          : undefined;
+
+      const currentFormState = useEventFormStore.getState().formState;
+
+      if (!isInitialHydration) {
+        if (
+          matchedCategory &&
+          currentFormState.category?.id === draftData.category &&
+          !currentFormState.category?.name
+        ) {
+          updateForm("category", {
+            id:
+              matchedCategory._id ||
+              (typeof draftData.category === "string" ? draftData.category : ""),
+            name: matchedCategory.name || "",
+            image: matchedCategory.image || "",
+          });
+        }
+        return;
+      }
+
+      const startTime = draftData.startTime || safeTime(draftData.endTime);
+      const endTime = safeTime(draftData.eventEndDate || draftData.endTime);
+      const startDate = draftData.startDate || safeDate(draftData.endTime);
+      const endDate =
+        draftData.endDate ||
+        safeDate(draftData.eventEndDate || draftData.endTime);
+      const longitude =
+        draftData.longitude ?? safeCoord(draftData.loc?.coordinates, 0);
+      const latitude =
+        draftData.latitude ?? safeCoord(draftData.loc?.coordinates, 1);
+
+      const categoryObj =
+        draftData.category && typeof draftData.category === "object"
+          ? {
+            id: draftData.category._id || draftData.category.id || "",
+            name: draftData.category.name || "",
+            image: draftData.category.image || "",
+          }
+          : typeof draftData.category === "string"
+            ? {
+              id: draftData.category,
+              name: matchedCategory?.name || "",
+              image: matchedCategory?.image || "",
+            }
+            : currentFormState.category || { id: "", name: "", image: "" };
+
+      const resolvedDraftEventType = draftData.isWaitlist
+        ? "waitlist"
+        : draftData.eventType ||
+        (draftData.meetingLink && draftData.address
+          ? "hybrid"
+          : draftData.meetingLink
+            ? "online"
+            : "in-person");
+
+      setFormState({
+        ...currentFormState,
+        draftId: draftIdParam,
+        name: draftData?.name || "",
+        description: draftData?.description || "",
+        eventType: resolvedDraftEventType,
+        isOnlineEvent: Boolean(draftData.isOnlineEvent ?? draftData.meetingLink),
+        isRefundable: Boolean(draftData.isRefundable),
+        absorbFees: Boolean(draftData.absorbFees),
+        category: categoryObj,
+        ...(draftData.address ? { address: draftData.address } : {}),
+        ...(draftData.meetingLink ? { meetingLink: draftData.meetingLink } : {}),
+        ...(longitude !== undefined ? { longitude } : {}),
+        ...(latitude !== undefined ? { latitude } : {}),
+        ...(draftData.photo ? { photo: draftData.photo } : {}),
+        ...(startDate ? { startDate } : {}),
+        ...(endDate ? { endDate } : {}),
+        ...(startTime ? { startTime } : {}),
+        ...(endTime ? { endTime } : {}),
+        ...(Array.isArray(draftData.ticketing) && draftData.ticketing.length > 0
+          ? {
+            ticketing: draftData.ticketing.map((t: any) => ({
+              ...t,
+              ticketPrice: Math.abs(Number(t.ticketPrice || 0)) / 100,
+            })),
+          }
+          : {}),
+        ...(draftData.fundRaiser ? { fundRaiser: draftData.fundRaiser } : {}),
+        ...(Array.isArray(draftData.headliners)
+          ? {
+              headliners: draftData.headliners.map((h: any) => ({
+                ...h,
+                ...(h.image || h.photo ? { image: h.image || h.photo } : {}),
+              })),
+            }
+          : {}),
+        ...(Array.isArray(draftData.products)
+          ? {
+              products: draftData.products.map((p: any) => ({
+                ...p,
+                price: Math.abs(Number(p.price || 0)) / 100,
+                ...(p.image || p.photo ? { image: p.image || p.photo } : {}),
+              })),
+            }
+          : {}),
+        ...(draftData.foodMenu ? { foodMenu: draftData.foodMenu } : {}),
+        ...(draftData.recurrence ? { recurrence: draftData.recurrence } : {}),
+        ...(draftData.promoCode && typeof draftData.promoCode === "object"
+          ? { promoCode: draftData.promoCode }
+          : {}),
+      });
+      setHydratedDraftId(draftIdParam);
+    } catch (err) {
+      console.error("Failed to hydrate draft:", err);
+      setHydratedDraftId(draftIdParam);
+    }
+  }, [
+    draftData,
+    draftIdParam,
+    hydratedDraftId,
+    categoriesData,
+    setFormState,
+    updateForm,
+  ]);
+
+  const createDraftMutation = useCreateEventDraftMutation({ silent: true });
+  const updateDraftMutation = useUpdateEventDraftMutation(activeDraftId, {
+    silent: true,
+  });
+  const isSavingDraft =
+    createDraftMutation.isPending || updateDraftMutation.isPending;
+
+  const proceedToNextStep = () => {
     if (resolvedEventType === "waitlist") {
       // Waitlists have no tickets, refunds or extra options — go straight to preview
       updateForm("isRefundable", false);
@@ -171,6 +365,71 @@ const CreateEvent = () => {
     });
   };
 
+  const handleSaveDraftAndContinue = async () => {
+    let resolvedPhoto: File | string | undefined = formState.photo;
+    if (resolvedPhoto && isDataUrl(resolvedPhoto)) {
+      try {
+        resolvedPhoto = dataUrlToFile(resolvedPhoto, "event-photo.png");
+      } catch (err) {
+        console.error("Failed to convert draft photo data URL to file:", err);
+      }
+    }
+
+    const payload: Record<string, any> = {
+      name: formState.name,
+      description: formState.description,
+      eventType:
+        resolvedEventType === "waitlist" ? "in-person" : resolvedEventType,
+      ...(resolvedEventType === "waitlist" ? { isWaitlist: true } : {}),
+      isRefundable: Boolean(formState.isRefundable),
+      absorbFees: Boolean(formState.absorbFees),
+      ...(resolvedPhoto ? { photo: resolvedPhoto } : {}),
+      ...(formState.category?.id ? { category: formState.category.id } : {}),
+      ...(formState.subCategory?.id
+        ? { subcategory: formState.subCategory.id }
+        : {}),
+      ...(formState.address ? { address: formState.address } : {}),
+      ...(formState.meetingLink ? { meetingLink: formState.meetingLink } : {}),
+      ...(formState.longitude !== undefined
+        ? { longitude: formState.longitude }
+        : {}),
+      ...(formState.latitude !== undefined
+        ? { latitude: formState.latitude }
+        : {}),
+      ...(formState.startDate && formState.startTime
+        ? {
+          endTime: convertDateTimeInputToISOString(
+            formState.startDate,
+            formState.startTime,
+          ),
+        }
+        : {}),
+      ...(formState.endDate && formState.endTime
+        ? {
+          eventEndDate: convertDateTimeInputToISOString(
+            formState.endDate,
+            formState.endTime,
+          ),
+        }
+        : {}),
+    };
+
+    try {
+      if (activeDraftId) {
+        await updateDraftMutation.mutateAsync(payload);
+      } else {
+        const created = await createDraftMutation.mutateAsync(payload);
+        const newDraftId = created?._id || created?.id;
+        if (newDraftId) {
+          updateForm("draftId", newDraftId);
+        }
+      }
+      proceedToNextStep();
+    } catch {
+      proceedToNextStep();
+    }
+  };
+
   const handleUnresolvedUserInput = () => {
     reset();
     resetStore();
@@ -181,6 +440,7 @@ const CreateEvent = () => {
 
   return (
     <Fragment>
+      <DraftSaveIndicator status={autoSaveStatus} isSaving={isSavingDraft} />
       <Header
         header={{
           position: "stacked",
@@ -204,7 +464,7 @@ const CreateEvent = () => {
           handleSubmit();
         }}
       >
-        <FormContent className="space-y-8">
+        <FormContent key={hydratedDraftId || "new"} className="space-y-8">
           <ImageWithPreview
             state={formState.photo}
             handleState={async (file) => {
@@ -217,7 +477,7 @@ const CreateEvent = () => {
             <Label>Event Name</Label>
             <Input
               required
-              value={formState.name}
+              value={formState?.name}
               onChange={({ target }) => {
                 updateForm("name", target.value);
               }}
@@ -243,10 +503,10 @@ const CreateEvent = () => {
                 initialValue={
                   formState.address
                     ? {
-                        address: formState.address,
-                        lat: formState.latitude || 0,
-                        lng: formState.longitude || 0,
-                      }
+                      address: formState.address,
+                      lat: formState.latitude || 0,
+                      lng: formState.longitude || 0,
+                    }
                     : undefined
                 }
                 callback={(value) => {
@@ -285,16 +545,18 @@ const CreateEvent = () => {
               className=" text-primary h-14 rounded-xl font-bold ring-primary flex items-center justify-between p-2.5 border-2 border-pirmary/15"
             >
               <div className="flex items-center space-x-2.5 w-6 h-6">
-                <img src={formState.category.image} className="" />
+                {formState.category?.image && (
+                  <img src={formState.category.image} className="" />
+                )}
                 <span
                   className={cn(
                     "font-bold whitespace-nowrap text-primary/50",
-                    (formState?.subCategory?.name || formState.category.name) &&
+                    (formState?.subCategory?.name || formState?.category?.name) &&
                     "text-primary",
                   )}
                 >
                   {formState?.subCategory?.name ||
-                    formState.category.name ||
+                    formState?.category?.name ||
                     "Select Event Category"}
                 </span>
               </div>
@@ -367,6 +629,7 @@ const CreateEvent = () => {
         </FormContent >
         <FormFooter>
           <Button
+            isPending={isSavingDraft}
             className="w-full h-14 rounded-2xl bg-primary text-white font-bold text-base flex items-center justify-center gap-3 shadow-md"
             size="lg"
           >

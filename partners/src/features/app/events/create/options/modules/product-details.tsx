@@ -9,6 +9,7 @@ import { UploadPhotoBox } from "@/modules/units/form/upload-photo-box";
 import { useCurrencyStore } from "@/stores/currency";
 import { sanitizeNumericInput } from "@/helpers/input";
 import { decimalFormatter } from "@/helpers/text";
+import { fileToDataUrl } from "@/helpers/file";
 import { cn } from "@/lib/utils";
 
 interface ProductDetailsProps {
@@ -23,18 +24,31 @@ export const ProductDetails: React.FC<ProductDetailsProps> = ({
   const { formState, updateForm } = useEventFormStore();
   const { selectedCurrency } = useCurrencyStore();
 
-  const [products, setProducts] = useState<ProductState[]>(() => {
-    return formState.products && formState.products.length > 0
+  const initialProducts =
+    formState.products && formState.products.length > 0
       ? formState.products
       : [];
-  });
+  const lastProductIndex =
+    initialProducts.length > 0 ? initialProducts.length - 1 : null;
+  const lastProduct =
+    lastProductIndex !== null ? initialProducts[lastProductIndex] : undefined;
+
+  const [products, setProducts] = useState<ProductState[]>(initialProducts);
 
   // Track which saved product is currently being edited (null = creating new)
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [photo, setPhoto] = useState<File | string | undefined>(undefined);
-  const [title, setTitle] = useState("");
-  const [price, setPrice] = useState("");
-  const [description, setDescription] = useState("");
+  const [editingIndex, setEditingIndex] = useState<number | null>(
+    lastProductIndex,
+  );
+  const [photo, setPhoto] = useState<File | string | undefined>(
+    lastProduct?.image,
+  );
+  const [title, setTitle] = useState(lastProduct?.title || "");
+  const [price, setPrice] = useState(
+    lastProduct?.price !== undefined ? String(lastProduct.price) : "",
+  );
+  const [description, setDescription] = useState(
+    lastProduct?.description || "",
+  );
 
   const resetDraft = () => {
     setEditingIndex(null);
@@ -194,15 +208,20 @@ export const ProductDetails: React.FC<ProductDetailsProps> = ({
           </button>
         </div>
 
-        {/* Saved Products List (view & edit any saved product) */}
-        {products.length > 0 && (
-          <div className="space-y-2.5">
-            <span className="text-xs font-extrabold text-primary/70 uppercase tracking-wide block">
-              Saved Products ({products.length})
-            </span>
-            <div className="space-y-2">
-              {products.map((prod, idx) => {
-                const isActive = editingIndex === idx;
+        {/* Saved Products List (only items not currently in the input fields) */}
+        {(() => {
+          const otherProducts = products
+            .map((prod, idx) => ({ prod, idx }))
+            .filter(({ idx }) => idx !== editingIndex);
+          if (otherProducts.length === 0) return null;
+          return (
+            <div className="space-y-2.5">
+              <span className="text-xs font-extrabold text-primary/70 uppercase tracking-wide block">
+                Saved Products ({otherProducts.length})
+              </span>
+              <div className="space-y-2">
+                {otherProducts.map(({ prod, idx }) => {
+                  const isActive = editingIndex === idx;
                 const thumbUrl =
                   prod.image instanceof Blob
                     ? URL.createObjectURL(prod.image)
@@ -268,9 +287,10 @@ export const ProductDetails: React.FC<ProductDetailsProps> = ({
                   </div>
                 );
               })}
+              </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* Form Content */}
         <div className="space-y-4">
@@ -280,7 +300,21 @@ export const ProductDetails: React.FC<ProductDetailsProps> = ({
                 Editing Product
               </span>
             )}
-            <UploadPhotoBox value={photo} onChange={setPhoto} />
+            <UploadPhotoBox
+              value={photo}
+              onChange={async (val) => {
+                if (val instanceof File) {
+                  try {
+                    const dataUrl = await fileToDataUrl(val);
+                    setPhoto(dataUrl);
+                    return;
+                  } catch {
+                    // fallback to File
+                  }
+                }
+                setPhoto(val);
+              }}
+            />
           </div>
 
           <div className="space-y-1.5">

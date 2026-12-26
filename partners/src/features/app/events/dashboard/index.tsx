@@ -77,9 +77,10 @@ const EventDashboard = () => {
     );
   }
 
-  if (view === "guest-list") {
+  if (view === "guest-list" && id) {
     return (
       <TrackGuestList
+        eventId={id}
         eventName={event?.name}
         onBack={handleBackToOverview}
       />
