@@ -3,7 +3,7 @@ import { useParams } from "@tanstack/react-router";
 import { useEventDetailsQuery } from "../../hooks/query";
 import { Fragment } from "react/jsx-runtime";
 import { Header } from "@/features/app/global/header";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -34,6 +34,16 @@ const EventCharityPartners = () => {
     (o) => typeof o === "string" && o.trim().length > 0,
   );
 
+  const handleTogglePartner = async (partnerName: string) => {
+    const isOrgPresent = organizations.some(
+      (partner) => partner === partnerName,
+    );
+    const newData = isOrgPresent
+      ? organizations.filter((partner) => partner !== partnerName)
+      : [...organizations, partnerName];
+    await updateCharityPartners(newData);
+  };
+
   const handleAddPartner = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newPartnerName.trim();
@@ -41,8 +51,13 @@ const EventCharityPartners = () => {
       toast.error("Please enter a charity partner name");
       return;
     }
+    const isOrgPresent = organizations.some((partner) => partner === trimmed);
+    if (isOrgPresent) {
+      toast.info("This charity partner is already added");
+      return;
+    }
     try {
-      await updateCharityPartners([...organizations, trimmed]);
+      await handleTogglePartner(trimmed);
       setNewPartnerName("");
       setIsAddOpen(false);
     } catch {
@@ -70,6 +85,17 @@ const EventCharityPartners = () => {
                   <h5 className="text-sm font-extrabold text-primary">{org}</h5>
                 </div>
               </div>
+              {canEditEvent && (
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => handleTogglePartner(org)}
+                  className="p-2 rounded-lg text-rose-500 hover:bg-rose-50 transition-colors cursor-pointer disabled:opacity-50"
+                  title={`Remove ${org}`}
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
             </li>
           );
         })}

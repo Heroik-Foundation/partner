@@ -154,12 +154,14 @@ export const TrackMealDrinks = ({
                   entry.user?.fullname || entry.user?.username || "Attendee";
                 const avatar = entry.user?.photo || "/image/input-preview.jpg";
 
-                const chosenMealNames = (entry.foodSelections || []).flatMap(
-                  (cat) =>
-                    (cat.options || [])
+                const chosenCategories = (entry.foodSelections || [])
+                  .map((cat) => ({
+                    categoryName: cat.categoryName || "",
+                    items: (cat.options || [])
                       .map((opt) => opt.name)
                       .filter(Boolean),
-                );
+                  }))
+                  .filter((cat) => cat.items.length > 0);
 
                 return (
                   <div
@@ -189,15 +191,26 @@ export const TrackMealDrinks = ({
                       </div>
                     </div>
 
-                    <div className="text-right shrink-0 max-w-[48%] space-y-0.5">
-                      {chosenMealNames.length > 0 ? (
-                        chosenMealNames.map((meal, mIdx) => (
-                          <p
-                            key={mIdx}
-                            className="text-[11px] text-left sm:text-xs font-bold text-primary leading-snug"
-                          >
-                            {meal}
-                          </p>
+                    <div className="text-left shrink-0 max-w-[48%] space-y-1.5">
+                      {chosenCategories.length > 0 ? (
+                        chosenCategories.map((cat, cIdx) => (
+                          <div key={cIdx} className="space-y-1">
+                            {cat.categoryName && (
+                              <span className="inline-block px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-extrabold uppercase tracking-wide">
+                                {cat.categoryName}
+                              </span>
+                            )}
+                            <div className="space-y-0.5">
+                              {cat.items.map((meal, mIdx) => (
+                                <p
+                                  key={mIdx}
+                                  className="text-[11px] sm:text-xs font-bold text-primary leading-snug"
+                                >
+                                  {meal}
+                                </p>
+                              ))}
+                            </div>
+                          </div>
                         ))
                       ) : (
                         <p className="text-xs font-medium text-zinc-400">

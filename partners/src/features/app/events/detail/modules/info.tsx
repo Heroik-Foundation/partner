@@ -7,7 +7,7 @@ import messagesIcon from "../assets/messages.svg";
 import dashboardIcon from "../assets/dashboard.svg";
 import { CurrencyCode, CurrencyCodeEnum } from "@/stores/currency";
 import { MarkdownPreview } from "@/modules/ui/markdown-preview";
-import { Plus } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -41,6 +41,15 @@ export default function Info(props: InfoProps) {
     : [];
   const isFundraiser = validOrganizations.length >= 1;
 
+  const handleTogglePartner = async (partnerName: string) => {
+    const initialData = validOrganizations;
+    const isOrgPresent = initialData.some((partner) => partner === partnerName);
+    const newData = isOrgPresent
+      ? initialData.filter((partner) => partner !== partnerName)
+      : [...initialData, partnerName];
+    await updateCharityPartners(newData);
+  };
+
   const handleAddPartner = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = newPartnerName.trim();
@@ -48,8 +57,15 @@ export default function Info(props: InfoProps) {
       toast.error("Please enter a charity partner name");
       return;
     }
+    const isOrgPresent = validOrganizations.some(
+      (partner) => partner === trimmed,
+    );
+    if (isOrgPresent) {
+      toast.info("This charity partner is already added");
+      return;
+    }
     try {
-      await updateCharityPartners([...validOrganizations, trimmed]);
+      await handleTogglePartner(trimmed);
       setNewPartnerName("");
       setIsCharityModalOpen(false);
     } catch {
@@ -95,7 +111,7 @@ export default function Info(props: InfoProps) {
       </div>
 
       {/* Charity Partners */}
-      {(isFundraiser) && (
+      {(isFundraiser || canEditEvent) && (
         <div className="flex flex-col items-center gap-3 pt-1">
           <h5 className="text-xs px-3.5 py-1 rounded-lg bg-primary/15 text-primary font-extrabold inline-flex w-fit">
             Charity Partner (s)
@@ -133,6 +149,27 @@ export default function Info(props: InfoProps) {
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleAddPartner} className="space-y-4 pt-1">
+            {validOrganizations.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {validOrganizations.map((org) => (
+                  <span
+                    key={org}
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-bold"
+                  >
+                    <span>{org}</span>
+                    <button
+                      type="button"
+                      disabled={isSavingPartner}
+                      onClick={() => handleTogglePartner(org)}
+                      className="hover:text-rose-600 transition-colors cursor-pointer"
+                      title={`Remove ${org}`}
+                    >
+                      <X size={13} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
             <Input
               required
               placeholder="Enter charity partner name"

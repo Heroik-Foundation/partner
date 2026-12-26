@@ -190,3 +190,55 @@ export function useEventFoodSelectionsQuery({
     staleTime: timeInMinutes(2),
   });
 }
+
+
+export type EventGuestItem = {
+  _id?: string;
+  id?: string;
+  user?: {
+    _id?: string;
+    fullname?: string;
+    username?: string;
+    email?: string;
+    photo?: string;
+  };
+  guest?: {
+    _id?: string;
+    fullname?: string;
+    username?: string;
+    email?: string;
+    photo?: string;
+  };
+  fullname?: string;
+  name?: string;
+  username?: string;
+  email?: string;
+  photo?: string;
+  avatar?: string;
+  ticketCount?: number;
+  tickets?: number;
+  quantity?: number;
+  claimedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
+};
+
+export function useEventGuestListQuery({ eventId }: { eventId?: string }) {
+  return useQuery({
+    queryKey: ["event-guest-list", eventId],
+    queryFn: async () => {
+      const { data } = await authenticatedInstance.get(
+        `/event-partners/guest-invitations/${eventId}/guests`,
+      );
+      return extractArrayResponse<EventGuestItem>(data, [
+        "guests",
+        "data",
+        "invitations",
+        "items",
+        "results",
+      ]);
+    },
+    enabled: Boolean(eventId),
+    staleTime: timeInMinutes(2),
+  });
+}
