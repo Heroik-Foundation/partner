@@ -1,6 +1,10 @@
 import { Button } from "@/modules/ui/button";
 import { ArrowRight } from "lucide-react";
 import { useCreateEventMutation } from "../../../hooks/mutation";
+import {
+  buildDraftPayloadFromFormState,
+  usePublishEventDraftMutation,
+} from "../../../hooks/drafts";
 import { useEventFormStore } from "@/features/app/global/hooks/logic";
 import { convertDateTimeInputToISOString } from "@/helpers/time";
 import { mapRecurrenceStateToMutation } from "../helper/data";
@@ -158,15 +162,15 @@ export const Publish = () => {
     return valid;
   }, [formState.promoCodes, promoCode]);
 
-  const { mutate, isPending } = useCreateEventMutation({
+  const eventPayload = {
     name,
     category: category.id,
     description,
     subcategory: subCategory?.id,
-    privacy: "public",
+    privacy: "public" as const,
     isRefundable: Boolean(isRefundable),
     absorbFees: Boolean(absorbFees),
-    eventType: resolvedEventType === "waitlist" ? "in-person" : resolvedEventType,
+    eventType: (resolvedEventType === "waitlist" ? "in-person" : resolvedEventType) as any,
     ...(resolvedPhoto ? { photo: resolvedPhoto as string | File } : {}),
     ...locationData,
     endTime: convertDateTimeInputToISOString(startDate, startTime),
@@ -206,16 +210,23 @@ export const Publish = () => {
     ...(resolvedFoodMenu && {
       foodMenu: resolvedFoodMenu,
     }),
-  });
+  };
+
+  const { mutate, isPending } = useCreateEventMutation(eventPayload);
+  const { mutate: publishDraft, isPending: isPublishingDraft } =
+    usePublishEventDraftMutation(formState.draftId);
 
   return (
     <div className="fixed bottom-0 left-0 right-0 bg-white shadow-sm flex items-center justify-center p-5">
       <Button
         onClick={() => {
-          console.log("hello here pick me");
-          mutate();
+          if (formState.draftId) {
+            publishDraft(buildDraftPayloadFromFormState(formState));
+          } else {
+            mutate();
+          }
         }}
-        isPending={isPending}
+        isPending={isPending || isPublishingDraft}
         size={"lg"}
         className="rounded-full w-full sm:max-w-sm"
         variant={"accent"}

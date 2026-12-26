@@ -179,7 +179,7 @@ export function useCreateEventMutation(props: CreateEventMutation) {
 
       if (eventId) {
         navigate({
-          to: "/app/events/$id/success",
+          to: "/app/events/$id",
           params: {
             id: String(eventId),
           },

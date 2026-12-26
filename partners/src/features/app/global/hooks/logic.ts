@@ -31,6 +31,7 @@ type EventFormBase = {
   endTime: string;
   privacy: string;
   eventId: string;
+  draftId?: string;
 
   recurrence?: EventFormRecurrenceState;
   ticketing?: TicketTierState[];
@@ -131,6 +132,7 @@ export const defaultValue: EventFormState = {
   endTime: "",
   privacy: "",
   eventId: "",
+  draftId: undefined,
   currentTicketIndex: 0,
   ticketing: [],
   eventType: "in-person",
