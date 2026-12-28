@@ -69,7 +69,7 @@ const eventTypeOptions: Array<{
 export function Actions() {
   const [open, setOpen] = useState(false);
   const isDesktop = useMediaQuery("(min-width: 1024px)");
-  const { updateForm } = useEventFormStore();
+  const { reset, updateForm } = useEventFormStore();
   const navigate = useNavigate();
   const { canCreateEvent } = usePermissions();
 
@@ -82,6 +82,7 @@ export function Actions() {
     isOnlineEvent: boolean,
   ) => {
     setOpen(false);
+    reset();
     updateForm("eventType", eventType);
     updateForm("isOnlineEvent", isOnlineEvent);
     if (eventType === "in-person" || eventType === "waitlist") {

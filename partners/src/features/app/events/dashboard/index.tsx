@@ -37,6 +37,11 @@ const EventDashboard = () => {
   const organizerId =
     user?._id || membership?.account?._id || event?.admin?._id;
   const resolvedCurrency = currency || event?.currency;
+  const isWaitlist = Boolean(
+    event?.eventStatus === "waitlist" ||
+      event?.isWaitlist ||
+      event?.eventType === "waitlist",
+  );
 
   const handleBackToOverview = () => {
     if (!id) return;
@@ -162,96 +167,100 @@ const EventDashboard = () => {
                 <ChevronRight size={18} className="text-white/90 shrink-0" />
               </Link>
 
-              {/* Manage Refunds */}
-              <Link
-                to="/app/events/$id/refunds"
-                params={{ id }}
-                className="w-full p-4 rounded-2xl bg-white border border-zinc-200 text-primary flex items-center justify-between gap-3 shadow-xs hover:bg-zinc-50 active:scale-[0.99] transition-all"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <Undo2 size={20} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-bold text-sm sm:text-base leading-snug">
-                      Manage Refunds
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight size={18} className="text-primary shrink-0" />
-              </Link>
+              {!isWaitlist && (
+                <Fragment>
+                  {/* Manage Refunds */}
+                  <Link
+                    to="/app/events/$id/refunds"
+                    params={{ id }}
+                    className="w-full p-4 rounded-2xl bg-white border border-zinc-200 text-primary flex items-center justify-between gap-3 shadow-xs hover:bg-zinc-50 active:scale-[0.99] transition-all"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <Undo2 size={20} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm sm:text-base leading-snug">
+                          Manage Refunds
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight size={18} className="text-primary shrink-0" />
+                  </Link>
 
-              {/* Track Product */}
-              <Link
-                to="/app/events/$id/dashboard"
-                params={{ id }}
-                search={(prev) => ({
-                  ...prev,
-                  view: "product",
-                })}
-                className="w-full p-4 rounded-2xl bg-white border border-zinc-200 text-primary flex items-center justify-between gap-3 shadow-xs hover:bg-zinc-50 active:scale-[0.99] transition-all"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <ShoppingBag size={20} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-bold text-sm sm:text-base leading-snug">
-                      Track Product
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight size={18} className="text-primary shrink-0" />
-              </Link>
+                  {/* Track Product */}
+                  <Link
+                    to="/app/events/$id/dashboard"
+                    params={{ id }}
+                    search={(prev) => ({
+                      ...prev,
+                      view: "product",
+                    })}
+                    className="w-full p-4 rounded-2xl bg-white border border-zinc-200 text-primary flex items-center justify-between gap-3 shadow-xs hover:bg-zinc-50 active:scale-[0.99] transition-all"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <ShoppingBag size={20} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm sm:text-base leading-snug">
+                          Track Product
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight size={18} className="text-primary shrink-0" />
+                  </Link>
 
-              {/* Meal / Drinks Chosen */}
-              <Link
-                to="/app/events/$id/dashboard"
-                params={{ id }}
-                search={(prev) => ({
-                  ...prev,
-                  view: "meal-drinks",
-                })}
-                className="w-full p-4 rounded-2xl bg-white border border-zinc-200 text-primary flex items-center justify-between gap-3 shadow-xs hover:bg-zinc-50 active:scale-[0.99] transition-all"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <UtensilsCrossed size={20} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-bold text-sm sm:text-base leading-snug">
-                      Track Food / Drinks Menu
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight size={18} className="text-primary shrink-0" />
-              </Link>
+                  {/* Meal / Drinks Chosen */}
+                  <Link
+                    to="/app/events/$id/dashboard"
+                    params={{ id }}
+                    search={(prev) => ({
+                      ...prev,
+                      view: "meal-drinks",
+                    })}
+                    className="w-full p-4 rounded-2xl bg-white border border-zinc-200 text-primary flex items-center justify-between gap-3 shadow-xs hover:bg-zinc-50 active:scale-[0.99] transition-all"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <UtensilsCrossed size={20} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm sm:text-base leading-snug">
+                          Track Food / Drinks Menu
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight size={18} className="text-primary shrink-0" />
+                  </Link>
 
-              {/* Track Guest List */}
-              <Link
-                to="/app/events/$id/dashboard"
-                params={{ id }}
-                search={(prev) => ({
-                  ...prev,
-                  view: "guest-list",
-                })}
-                className="w-full p-4 rounded-2xl bg-white border border-zinc-200 text-primary flex items-center justify-between gap-3 shadow-xs hover:bg-zinc-50 active:scale-[0.99] transition-all"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <Users size={20} />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="font-bold text-sm sm:text-base leading-snug">
-                      Track Guest List
-                    </p>
-                    <p className="text-xs text-primary/65 font-medium truncate">
-                      See your Special Invitees
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight size={18} className="text-primary shrink-0" />
-              </Link>
+                  {/* Track Guest List */}
+                  <Link
+                    to="/app/events/$id/dashboard"
+                    params={{ id }}
+                    search={(prev) => ({
+                      ...prev,
+                      view: "guest-list",
+                    })}
+                    className="w-full p-4 rounded-2xl bg-white border border-zinc-200 text-primary flex items-center justify-between gap-3 shadow-xs hover:bg-zinc-50 active:scale-[0.99] transition-all"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                        <Users size={20} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-bold text-sm sm:text-base leading-snug">
+                          Track Guest List
+                        </p>
+                        <p className="text-xs text-primary/65 font-medium truncate">
+                          See your Special Invitees
+                        </p>
+                      </div>
+                    </div>
+                    <ChevronRight size={18} className="text-primary shrink-0" />
+                  </Link>
+                </Fragment>
+              )}
             </div>
           </div>
         </Fragment>

@@ -1,3 +1,4 @@
+import { useSearch } from "@tanstack/react-router";
 import { Button } from "@/modules/ui/button";
 import { ArrowRight } from "lucide-react";
 import { useCreateEventMutation } from "../../../hooks/mutation";
@@ -171,6 +172,7 @@ export const Publish = () => {
     isRefundable: Boolean(isRefundable),
     absorbFees: Boolean(absorbFees),
     eventType: (resolvedEventType === "waitlist" ? "in-person" : resolvedEventType) as any,
+    ...(resolvedEventType === "waitlist" ? { isWaitlist: true } : {}),
     ...(resolvedPhoto ? { photo: resolvedPhoto as string | File } : {}),
     ...locationData,
     endTime: convertDateTimeInputToISOString(startDate, startTime),
@@ -212,15 +214,18 @@ export const Publish = () => {
     }),
   };
 
+  const search = useSearch({ strict: false }) as { draftId?: string };
+  const draftId = search?.draftId;
+
   const { mutate, isPending } = useCreateEventMutation(eventPayload);
   const { mutate: publishDraft, isPending: isPublishingDraft } =
-    usePublishEventDraftMutation(formState.draftId);
+    usePublishEventDraftMutation(draftId);
 
   return (
     <div className="fixed bottom-0 left-0 right-0 bg-white shadow-sm flex items-center justify-center p-5">
       <Button
         onClick={() => {
-          if (formState.draftId) {
+          if (draftId) {
             publishDraft(buildDraftPayloadFromFormState(formState));
           } else {
             mutate();

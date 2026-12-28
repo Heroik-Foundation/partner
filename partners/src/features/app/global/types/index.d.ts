@@ -125,7 +125,7 @@ export type Event = {
   }>;
 
   currency: CurrencyCode;
-  eventStatus: "canceled" | "upcoming" | "ongoing" | "past";
+  eventStatus: "canceled" | "upcoming" | "ongoing" | "past" | "waitlist";
   name: string;
   privacy: string;
   isTicketed: boolean;
@@ -135,6 +135,7 @@ export type Event = {
   ticketing: EventTicketing[];
   recurrence: EventRecurrence;
   isRefundable: boolean;
+  isWaitlist?: boolean;
   eventType?: "in-person" | "online" | "hybrid" | string;
   address?: string;
   loc?: {

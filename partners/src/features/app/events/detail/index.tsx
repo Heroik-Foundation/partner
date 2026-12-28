@@ -112,6 +112,11 @@ const EventDetail = () => {
     .filter(Boolean);
 
   const headliners = Array.isArray(event.headliners) ? event.headliners : [];
+  const isWaitlist = Boolean(
+    event.eventStatus === "waitlist" ||
+      event.isWaitlist ||
+      event.eventType === "waitlist",
+  );
 
   const selectedHeadliner =
     selectedHeadlinerIndex !== null
@@ -173,10 +178,11 @@ const EventDetail = () => {
           description={event.description || ""}
           id={id}
           organizations={organizations}
+          isWaitlist={isWaitlist}
         />
 
         {/* Lineup Section */}
-        {(headliners.length > 0 || canEditEvent) && (
+        {!isWaitlist && (headliners.length > 0 || canEditEvent) && (
           <div className="space-y-2.5 w-full">
             <div className="flex items-center justify-between px-1">
               <h3 className="text-base font-extrabold text-primary">Lineup</h3>
@@ -265,14 +271,16 @@ const EventDetail = () => {
         <PromoCodesSection eventId={id} />
 
         {/* Guest List Button */}
-        <button
-          type="button"
-          onClick={() => setIsGuestModalOpen(true)}
-          className="w-full bg-white border border-zinc-200 text-primary font-bold text-sm py-3.5 px-4 rounded-xl shadow-xs flex items-center justify-center gap-2 hover:bg-zinc-50 active:scale-[0.99] transition-all cursor-pointer"
-        >
-          <LayoutList size={18} />
-          <span>Guest List</span>
-        </button>
+        {!isWaitlist && (
+          <button
+            type="button"
+            onClick={() => setIsGuestModalOpen(true)}
+            className="w-full bg-white border border-zinc-200 text-primary font-bold text-sm py-3.5 px-4 rounded-xl shadow-xs flex items-center justify-center gap-2 hover:bg-zinc-50 active:scale-[0.99] transition-all cursor-pointer"
+          >
+            <LayoutList size={18} />
+            <span>Guest List</span>
+          </button>
+        )}
 
         {/* Event Countdown */}
         {!isFundraiser && event.endTime && (

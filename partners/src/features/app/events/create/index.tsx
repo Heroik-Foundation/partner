@@ -19,6 +19,7 @@ import {
 } from "./hooks/drafts";
 import { useEventCategoriesQuery } from "./hooks/query";
 import { DraftSaveIndicator } from "./modules/draft-save-indicator";
+import { useRouteStore } from "@/hooks/router";
 import { convertDateTimeInputToISOString } from "@/helpers/time";
 import {
   safeExtractDate,
@@ -33,6 +34,7 @@ import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   useEventFormStore,
   EventTypeOption,
+  TicketTierState,
 } from "../../global/hooks/logic";
 import { dataUrlToFile, fileToDataUrl, isDataUrl } from "@/helpers/file";
 
@@ -47,6 +49,14 @@ import { YesNoSwitch } from "@/modules/units/form/yes-no-switch";
 import MarkdownEditor from "@/modules/ui/markdown-editor";
 import { DatePicker, formatDateToISO } from "@/modules/ui/date-picker";
 import { TimePicker } from "@/modules/ui/time-picker";
+import { useMediaQuery } from "@/hooks/media-query";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/modules/ui/dialog";
+import { EventCategory } from "./modules/category";
 
 const EVENT_TYPE_TITLES: Record<EventTypeOption, string> = {
   "in-person": "Create New Event",
@@ -62,6 +72,8 @@ const CreateEvent = () => {
 
   const [openClosingDialog, setOpenClosingDialogState] =
     useState<boolean>(false);
+  const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const hasUserInput = Boolean(
     formState.name ||
     formState.description ||
@@ -179,13 +191,32 @@ const CreateEvent = () => {
 
   const search = useSearch({ strict: false }) as { draftId?: string };
   const draftIdParam = search?.draftId;
-  const activeDraftId = formState.draftId || draftIdParam;
+  const { previousPath } = useRouteStore();
+  const activeDraftId = draftIdParam;
+
+  useEffect(() => {
+    sessionStorage.removeItem("event-form-storage");
+    if (!draftIdParam && !previousPath?.startsWith("/app/events/create")) {
+      const current = useEventFormStore.getState().formState;
+      const preservedEventType = current.eventType;
+      const preservedOnline = current.isOnlineEvent;
+      reset();
+      resetStore();
+      if (preservedEventType) {
+        updateForm("eventType", preservedEventType);
+      }
+      if (preservedOnline !== undefined) {
+        updateForm("isOnlineEvent", preservedOnline);
+      }
+    }
+  }, [draftIdParam, previousPath, reset, resetStore, updateForm]);
   const { data: draftData } = useEventDraftByIdQuery(draftIdParam);
   const { data: categoriesData } = useEventCategoriesQuery();
+  const [initialDraftId] = useState(() => draftIdParam);
   const [hydratedDraftId, setHydratedDraftId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!draftData || !draftIdParam) return;
+    if (!draftData || !draftIdParam || !initialDraftId) return;
     const isInitialHydration = hydratedDraftId !== draftIdParam;
 
     try {
@@ -278,9 +309,12 @@ const CreateEvent = () => {
             ? "online"
             : "in-person");
 
+      if (!draftData.address) {
+        resetStore();
+      }
+
       setFormState({
         ...currentFormState,
-        draftId: draftIdParam,
         name: draftData?.name || "",
         description: draftData?.description || "",
         eventType: resolvedDraftEventType,
@@ -288,10 +322,10 @@ const CreateEvent = () => {
         isRefundable: Boolean(draftData.isRefundable),
         absorbFees: Boolean(draftData.absorbFees),
         category: categoryObj,
-        ...(draftData.address ? { address: draftData.address } : {}),
+        address: draftData.address || "",
         ...(draftData.meetingLink ? { meetingLink: draftData.meetingLink } : {}),
-        ...(longitude !== undefined ? { longitude } : {}),
-        ...(latitude !== undefined ? { latitude } : {}),
+        longitude: longitude ?? 0,
+        latitude: latitude ?? 0,
         ...(draftData.photo ? { photo: draftData.photo } : {}),
         ...(startDate ? { startDate } : {}),
         ...(endDate ? { endDate } : {}),
@@ -350,18 +384,42 @@ const CreateEvent = () => {
   const isSavingDraft =
     createDraftMutation.isPending || updateDraftMutation.isPending;
 
-  const proceedToNextStep = () => {
+  const buildWaitlistTicket = (): TicketTierState => {
+    const todayIso = formatDateToISO(new Date());
+    const salesStartDate =
+      formState.startDate && formState.startDate < todayIso
+        ? formState.startDate
+        : todayIso;
+    const rawEndDate = formState.endDate || formState.startDate || todayIso;
+    const salesEndDate =
+      rawEndDate < salesStartDate ? salesStartDate : rawEndDate;
+
+    return {
+      ticketType: "Waitlist",
+      ticketPrice: 0,
+      priceType: "free",
+      signUpLimit: 0,
+      quantityType: "unlimited",
+      salesStartDate,
+      salesEndDate,
+      ticketDetails: "",
+    };
+  };
+
+  const proceedToNextStep = (resolvedDraftId?: string) => {
     if (resolvedEventType === "waitlist") {
-      // Waitlists have no tickets, refunds or extra options — go straight to preview
       updateForm("isRefundable", false);
-      navigate({
-        to: "/app/events/create/pre-launch",
-      });
-      return;
+      updateForm("ticketing", [buildWaitlistTicket()]);
+      updateForm("currentTicketIndex", 0);
     }
 
+    const nextDraftId = resolvedDraftId || activeDraftId;
     navigate({
-      to: "/app/events/create/options",
+      to:
+        resolvedEventType === "waitlist"
+          ? "/app/events/create/pre-launch"
+          : "/app/events/create/options",
+      ...(nextDraftId ? { search: { draftId: nextDraftId } as any } : {}),
     });
   };
 
@@ -375,6 +433,14 @@ const CreateEvent = () => {
       }
     }
 
+    const waitlistTicket =
+      resolvedEventType === "waitlist" ? buildWaitlistTicket() : null;
+    if (waitlistTicket) {
+      updateForm("isRefundable", false);
+      updateForm("ticketing", [waitlistTicket]);
+      updateForm("currentTicketIndex", 0);
+    }
+
     const payload: Record<string, any> = {
       name: formState.name,
       description: formState.description,
@@ -383,6 +449,19 @@ const CreateEvent = () => {
       ...(resolvedEventType === "waitlist" ? { isWaitlist: true } : {}),
       isRefundable: Boolean(formState.isRefundable),
       absorbFees: Boolean(formState.absorbFees),
+      ...(waitlistTicket
+        ? {
+            ticketing: [
+              {
+                ticketType: waitlistTicket.ticketType,
+                ticketPrice: 0,
+                signUpLimit: 0,
+                salesStartDate: waitlistTicket.salesStartDate!,
+                salesEndDate: waitlistTicket.salesEndDate!,
+              },
+            ],
+          }
+        : {}),
       ...(resolvedPhoto ? { photo: resolvedPhoto } : {}),
       ...(formState.category?.id ? { category: formState.category.id } : {}),
       ...(formState.subCategory?.id
@@ -415,18 +494,19 @@ const CreateEvent = () => {
     };
 
     try {
+      let nextDraftId = activeDraftId;
       if (activeDraftId) {
         await updateDraftMutation.mutateAsync(payload);
       } else {
         const created = await createDraftMutation.mutateAsync(payload);
         const newDraftId = created?._id || created?.id;
         if (newDraftId) {
-          updateForm("draftId", newDraftId);
+          nextDraftId = newDraftId;
         }
       }
-      proceedToNextStep();
+      proceedToNextStep(nextDraftId);
     } catch {
-      proceedToNextStep();
+      proceedToNextStep(activeDraftId);
     }
   };
 
@@ -451,6 +531,8 @@ const CreateEvent = () => {
           if (hasUserInput) {
             setOpenClosingDialogState(true);
           } else {
+            reset();
+            resetStore();
             navigate({
               to: "/app",
             });
@@ -540,28 +622,58 @@ const CreateEvent = () => {
 
           <FormField>
             <Label>Event Category</Label>
-            <Link
-              to="/app/events/create/category"
-              className=" text-primary h-14 rounded-xl font-bold ring-primary flex items-center justify-between p-2.5 border-2 border-pirmary/15"
-            >
-              <div className="flex items-center space-x-2.5 w-6 h-6">
-                {formState.category?.image && (
-                  <img src={formState.category.image} className="" />
-                )}
-                <span
-                  className={cn(
-                    "font-bold whitespace-nowrap text-primary/50",
-                    (formState?.subCategory?.name || formState?.category?.name) &&
-                    "text-primary",
+            {isDesktop ? (
+              <Link
+                to="/app/events/create/category"
+                className=" text-primary h-14 rounded-xl font-bold ring-primary flex items-center justify-between p-2.5 border-2 border-pirmary/15"
+              >
+                <div className="flex items-center space-x-2.5 w-6 h-6">
+                  {formState.category?.image && (
+                    <img src={formState.category.image} className="" />
                   )}
-                >
-                  {formState?.subCategory?.name ||
-                    formState?.category?.name ||
-                    "Select Event Category"}
-                </span>
-              </div>
-              <ChevronRight size={14} className="stroke-2 stroke-primary" />
-            </Link>
+                  <span
+                    className={cn(
+                      "font-bold whitespace-nowrap text-primary/50",
+                      (formState?.subCategory?.name || formState?.category?.name) &&
+                        "text-primary",
+                    )}
+                  >
+                    {formState?.subCategory?.name ||
+                      formState?.category?.name ||
+                      "Select Event Category"}
+                  </span>
+                </div>
+                <ChevronRight size={14} className="stroke-2 stroke-primary" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsCategoryModalOpen(true)}
+                className="w-full text-primary h-14 rounded-xl font-bold ring-primary flex items-center justify-between p-2.5 border-2 border-pirmary/15 bg-transparent cursor-pointer"
+              >
+                <div className="flex items-center space-x-2.5 min-w-0">
+                  {formState.category?.image && (
+                    <img
+                      src={formState.category.image}
+                      alt=""
+                      className="w-6 h-6 shrink-0"
+                    />
+                  )}
+                  <span
+                    className={cn(
+                      "font-bold truncate text-primary/50",
+                      (formState?.subCategory?.name || formState?.category?.name) &&
+                        "text-primary",
+                    )}
+                  >
+                    {formState?.subCategory?.name ||
+                      formState?.category?.name ||
+                      "Select Event Category"}
+                  </span>
+                </div>
+                <ChevronRight size={14} className="stroke-2 stroke-primary shrink-0" />
+              </button>
+            )}
           </FormField>
 
           <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-5">
@@ -640,6 +752,34 @@ const CreateEvent = () => {
           </Button>
         </FormFooter>
       </Form >
+
+      <Dialog open={isCategoryModalOpen} onOpenChange={setIsCategoryModalOpen}>
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-md max-h-[85vh] flex flex-col bg-white p-5">
+          <DialogHeader>
+            <DialogTitle className="text-base font-extrabold text-primary text-left">
+              Select Event Category
+            </DialogTitle>
+          </DialogHeader>
+          <div className="overflow-y-auto flex-1 pr-1">
+            {(categoriesData?.pages || []).map((category, index) => (
+              <EventCategory
+                formState={formState}
+                updateForm={updateForm}
+                {...category}
+                key={category._id || index}
+              />
+            ))}
+          </div>
+          <Button
+            type="button"
+            className="w-full mt-2"
+            size="lg"
+            onClick={() => setIsCategoryModalOpen(false)}
+          >
+            Done
+          </Button>
+        </DialogContent>
+      </Dialog>
 
       {hasUserInput && openClosingDialog && (
         <ActionDialog

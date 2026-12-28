@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
 
 export type EventTypeOption = "in-person" | "online" | "hybrid" | "waitlist";
 
@@ -31,7 +30,6 @@ type EventFormBase = {
   endTime: string;
   privacy: string;
   eventId: string;
-  draftId?: string;
 
   recurrence?: EventFormRecurrenceState;
   ticketing?: TicketTierState[];
@@ -132,7 +130,6 @@ export const defaultValue: EventFormState = {
   endTime: "",
   privacy: "",
   eventId: "",
-  draftId: undefined,
   currentTicketIndex: 0,
   ticketing: [],
   eventType: "in-person",
@@ -170,9 +167,7 @@ type StaticEventFormStore = {
   reorderTickets: (fromIndex: number, toIndex: number) => void;
 };
 
-export const useEventFormStore = create<StaticEventFormStore>()(
-  persist(
-    (set) => ({
+export const useEventFormStore = create<StaticEventFormStore>()((set) => ({
       formState: defaultValue,
       setFormState: (state) => set(() => ({ formState: state })),
       reset: () => {
@@ -277,10 +272,4 @@ export const useEventFormStore = create<StaticEventFormStore>()(
             currentTicketIndex: state.formState.ticketing?.length || 0,
           },
         })),
-    }),
-    {
-      name: "event-form-storage",
-      storage: createJSONStorage(() => sessionStorage),
-    },
-  ),
-);
+}));
