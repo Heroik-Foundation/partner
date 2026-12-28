@@ -7,7 +7,7 @@ import { Manage } from "./modules/manage";
 import { ChevronRight, LayoutList, Plus } from "lucide-react";
 import { Button } from "@/modules/ui/button";
 import { SuspenseLoader } from "@/modules/units/page/suspense";
-import { useRouteStore } from "@/hooks/router";
+// import { useRouteStore } from "@/hooks/router";
 import { Tickets } from "./modules/tickets";
 import { EventCountdown } from "./modules/countdown";
 import { GuestInvitationsModal } from "./modules/guest-invitations-modal";
@@ -43,8 +43,8 @@ const EventDetail = () => {
     editHeadlinerMutation.isPending ||
     removeHeadlinerMutation.isPending;
 
-  const { previousPath } = useRouteStore();
-  const backRoute = previousPath === "/app/events" ? "/app/events" : "/app";
+  // const { previousPath } = useRouteStore();
+  const backRoute = "/app/events";
 
   // Headliner modal state
   const [selectedHeadlinerIndex, setSelectedHeadlinerIndex] = useState<
@@ -90,7 +90,7 @@ const EventDetail = () => {
 
     if (!hasZeroSignUpLimit) {
       ticketsAvailable = ticketingList.reduce(
-        (sum, obj) => sum + (obj.spotsLeft || 0),
+        (sum, obj) => sum + (Number(obj.spotsLeft) || 0),
         0,
       );
     }
@@ -114,8 +114,8 @@ const EventDetail = () => {
   const headliners = Array.isArray(event.headliners) ? event.headliners : [];
   const isWaitlist = Boolean(
     event.eventStatus === "waitlist" ||
-      event.isWaitlist ||
-      event.eventType === "waitlist",
+    event.isWaitlist ||
+    event.eventType === "waitlist",
   );
 
   const selectedHeadliner =

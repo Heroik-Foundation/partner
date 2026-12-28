@@ -189,14 +189,22 @@ const CreateEvent = () => {
 
   const { status: autoSaveStatus } = useAutoSaveEventDraft();
 
-  const search = useSearch({ strict: false }) as { draftId?: string };
+  const search = useSearch({ strict: false }) as {
+    draftId?: string;
+    duplicate?: string;
+  };
   const draftIdParam = search?.draftId;
+  const isDuplicate = Boolean(search?.duplicate);
   const { previousPath } = useRouteStore();
   const activeDraftId = draftIdParam;
 
   useEffect(() => {
     sessionStorage.removeItem("event-form-storage");
-    if (!draftIdParam && !previousPath?.startsWith("/app/events/create")) {
+    if (
+      !draftIdParam &&
+      !isDuplicate &&
+      !previousPath?.startsWith("/app/events/create")
+    ) {
       const current = useEventFormStore.getState().formState;
       const preservedEventType = current.eventType;
       const preservedOnline = current.isOnlineEvent;
@@ -209,7 +217,7 @@ const CreateEvent = () => {
         updateForm("isOnlineEvent", preservedOnline);
       }
     }
-  }, [draftIdParam, previousPath, reset, resetStore, updateForm]);
+  }, [draftIdParam, isDuplicate, previousPath, reset, resetStore, updateForm]);
   const { data: draftData } = useEventDraftByIdQuery(draftIdParam);
   const { data: categoriesData } = useEventCategoriesQuery();
   const [initialDraftId] = useState(() => draftIdParam);
@@ -342,20 +350,20 @@ const CreateEvent = () => {
         ...(draftData.fundRaiser ? { fundRaiser: draftData.fundRaiser } : {}),
         ...(Array.isArray(draftData.headliners)
           ? {
-              headliners: draftData.headliners.map((h: any) => ({
-                ...h,
-                ...(h.image || h.photo ? { image: h.image || h.photo } : {}),
-              })),
-            }
+            headliners: draftData.headliners.map((h: any) => ({
+              ...h,
+              ...(h.image || h.photo ? { image: h.image || h.photo } : {}),
+            })),
+          }
           : {}),
         ...(Array.isArray(draftData.products)
           ? {
-              products: draftData.products.map((p: any) => ({
-                ...p,
-                price: Math.abs(Number(p.price || 0)) / 100,
-                ...(p.image || p.photo ? { image: p.image || p.photo } : {}),
-              })),
-            }
+            products: draftData.products.map((p: any) => ({
+              ...p,
+              price: Math.abs(Number(p.price || 0)) / 100,
+              ...(p.image || p.photo ? { image: p.image || p.photo } : {}),
+            })),
+          }
           : {}),
         ...(draftData.foodMenu ? { foodMenu: draftData.foodMenu } : {}),
         ...(draftData.recurrence ? { recurrence: draftData.recurrence } : {}),
@@ -451,16 +459,16 @@ const CreateEvent = () => {
       absorbFees: Boolean(formState.absorbFees),
       ...(waitlistTicket
         ? {
-            ticketing: [
-              {
-                ticketType: waitlistTicket.ticketType,
-                ticketPrice: 0,
-                signUpLimit: 0,
-                salesStartDate: waitlistTicket.salesStartDate!,
-                salesEndDate: waitlistTicket.salesEndDate!,
-              },
-            ],
-          }
+          ticketing: [
+            {
+              ticketType: waitlistTicket.ticketType,
+              ticketPrice: 0,
+              signUpLimit: 0,
+              salesStartDate: waitlistTicket.salesStartDate!,
+              salesEndDate: waitlistTicket.salesEndDate!,
+            },
+          ],
+        }
         : {}),
       ...(resolvedPhoto ? { photo: resolvedPhoto } : {}),
       ...(formState.category?.id ? { category: formState.category.id } : {}),
@@ -635,7 +643,7 @@ const CreateEvent = () => {
                     className={cn(
                       "font-bold whitespace-nowrap text-primary/50",
                       (formState?.subCategory?.name || formState?.category?.name) &&
-                        "text-primary",
+                      "text-primary",
                     )}
                   >
                     {formState?.subCategory?.name ||
@@ -663,7 +671,7 @@ const CreateEvent = () => {
                     className={cn(
                       "font-bold truncate text-primary/50",
                       (formState?.subCategory?.name || formState?.category?.name) &&
-                        "text-primary",
+                      "text-primary",
                     )}
                   >
                     {formState?.subCategory?.name ||

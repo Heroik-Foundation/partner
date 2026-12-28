@@ -51,7 +51,7 @@ export const PreLaunch = () => {
     );
 
     const totalTickets = useMemo(
-        () => tickets.reduce((sum, ticket) => sum + (ticket.signUpLimit || 0), 0),
+        () => tickets.reduce((sum, ticket) => sum + (Number(ticket.signUpLimit) || 0), 0),
         [tickets],
     );
 
@@ -310,8 +310,8 @@ export const PreLaunch = () => {
                         <div className="pt-1 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-extrabold text-primary">
                             <Ticket size={16} className="fill-primary stroke-white shrink-0" />
                             <span>
-                                {totalTickets > 0
-                                    ? `${totalTickets} Tickets Available`
+                                {Number(totalTickets) > 0
+                                    ? `${Number(totalTickets)} Tickets Available`
                                     : "Tickets Available"}
                             </span>
                         </div>
