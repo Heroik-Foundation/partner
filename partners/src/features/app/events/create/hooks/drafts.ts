@@ -3,7 +3,7 @@ import { authenticatedInstance } from "@/lib/axios";
 import { ErrorResponse, handleUserResponseToError } from "@/helpers/error";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { useRouter } from "@tanstack/react-router";
+import { useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import {
   EventFormState,
   useEventFormStore,
@@ -309,8 +309,12 @@ export function useUpdateEventDraftMutation(
 export type DraftAutoSaveStatus = "idle" | "saving" | "saved" | "error";
 
 export function useAutoSaveEventDraft(enabled = true) {
-  const { updateForm } = useEventFormStore();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const search = useSearch({ strict: false }) as { draftId?: string };
+  const draftIdRef = useRef<string | undefined>(search?.draftId);
+  draftIdRef.current = search?.draftId;
+
   const lastSavedSnapshotRef = useRef<string>("");
   const isSavingRef = useRef(false);
   const [status, setStatus] = useState<DraftAutoSaveStatus>("idle");
@@ -330,8 +334,7 @@ export function useAutoSaveEventDraft(enabled = true) {
       );
       if (!hasContent) return;
 
-      const { draftId: _ignored, ...rest } = currentState;
-      const snapshot = JSON.stringify(rest);
+      const snapshot = JSON.stringify(currentState);
       if (snapshot === lastSavedSnapshotRef.current) return;
 
       isSavingRef.current = true;
@@ -339,10 +342,11 @@ export function useAutoSaveEventDraft(enabled = true) {
       try {
         const payload = buildDraftPayloadFromFormState(currentState);
         const { body, headers } = toDraftRequest(payload);
+        const activeDraftId = draftIdRef.current;
 
-        if (currentState.draftId) {
+        if (activeDraftId) {
           await authenticatedInstance.put(
-            `/event-partners/event-drafts/${currentState.draftId}`,
+            `/event-partners/event-drafts/${activeDraftId}`,
             body,
             headers ? { headers } : undefined,
           );
@@ -355,7 +359,15 @@ export function useAutoSaveEventDraft(enabled = true) {
           const created = data?.data?.draft || data?.data || data?.draft || data;
           const newId = created?._id || created?.id;
           if (newId) {
-            updateForm("draftId", newId);
+            draftIdRef.current = newId;
+            navigate({
+              to: ".",
+              search: ((prev: Record<string, any>) => ({
+                ...prev,
+                draftId: newId,
+              })) as any,
+              replace: true,
+            });
           }
         }
 
@@ -371,7 +383,7 @@ export function useAutoSaveEventDraft(enabled = true) {
     }, 20000);
 
     return () => clearInterval(interval);
-  }, [enabled, updateForm, queryClient]);
+  }, [enabled, navigate, queryClient]);
 
   return { status };
 }
@@ -421,6 +433,9 @@ export function usePublishEventDraftMutation(draftId?: string) {
       } else {
         navigate({ to: "/app/events" });
       }
+      setTimeout(() => {
+        useEventFormStore.getState().reset();
+      }, 0);
     },
     onError: (error) => {
       handleUserResponseToError(error as ErrorResponse);

@@ -6,7 +6,7 @@ import {
     useEffect,
     useRef,
 } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowRightCircle } from "lucide-react";
 import { toast } from "sonner";
 
@@ -62,16 +62,18 @@ const CreateEventOptions = () => {
         recalculateTicketIndex,
     } = useEventFormStore();
     const navigate = useNavigate();
-    const updateDraftMutation = useUpdateEventDraftMutation(formState.draftId, {
+    const search = useSearch({ strict: false }) as { draftId?: string };
+    const draftId = search?.draftId;
+    const updateDraftMutation = useUpdateEventDraftMutation(draftId, {
         silent: true,
     });
     const { status: autoSaveStatus } = useAutoSaveEventDraft();
 
     const syncDraftIfActive = useCallback(() => {
+        if (!draftId) return;
         const latestState = useEventFormStore.getState().formState;
-        if (!latestState.draftId) return;
         updateDraftMutation.mutate(buildDraftPayloadFromFormState(latestState));
-    }, [updateDraftMutation]);
+    }, [draftId, updateDraftMutation]);
 
     const [isCancellationDrawerOpen, setIsCancellationDrawerOpen] =
         useState(false);
@@ -248,12 +250,15 @@ const CreateEventOptions = () => {
             const hasAny = sel.donation || sel.foodMenu || sel.product || sel.headliner;
             syncDraftIfActive();
             if (!hasAny) {
-                navigate({ to: "/app/events/create/pre-launch" });
+                navigate({
+                    to: "/app/events/create/pre-launch",
+                    ...(draftId ? { search: { draftId } as any } : {}),
+                });
             } else {
                 setCurrentStepIndex(4);
             }
         },
-        [updateForm, navigate, setCurrentStepIndex, syncDraftIfActive],
+        [updateForm, navigate, draftId, setCurrentStepIndex, syncDraftIfActive],
     );
 
     const currentStepConfig = useMemo(() => {
@@ -403,6 +408,7 @@ const CreateEventOptions = () => {
         if (isFirstStep) {
             navigate({
                 to: "/app/events/create",
+                ...(draftId ? { search: { draftId } as any } : {}),
             });
             return;
         }
@@ -426,6 +432,7 @@ const CreateEventOptions = () => {
         previous,
         isFirstStep,
         navigate,
+        draftId,
     ]);
 
     const handleNextStep = useCallback(() => {
@@ -450,7 +457,10 @@ const CreateEventOptions = () => {
                 return;
             }
             syncDraftIfActive();
-            navigate({ to: "/app/events/create/pre-launch" });
+            navigate({
+                to: "/app/events/create/pre-launch",
+                ...(draftId ? { search: { draftId } as any } : {}),
+            });
             return;
         }
 

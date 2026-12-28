@@ -5,6 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { frmz } from "@/lib/frmz";
 import { useCurrencyStore } from "@/stores/currency";
+import { useEventFormStore } from "@/features/app/global/hooks/logic";
 
 type Ticket = {
   ticketType: string;
@@ -41,6 +42,7 @@ type CreateEventBase = {
   name: string;
   description: string;
   eventType?: "in-person" | "online" | "hybrid" | "waitlist";
+  isWaitlist?: boolean;
   fundRaiser?: {
     fundRaisingGoal?: number;
     recipientCharities: string[]; // array of organization IDs
@@ -189,6 +191,9 @@ export function useCreateEventMutation(props: CreateEventMutation) {
           to: "/app",
         });
       }
+      setTimeout(() => {
+        useEventFormStore.getState().reset();
+      }, 0);
     },
     onError: (error: ErrorResponse) => {
       handleUserResponseToError(error);

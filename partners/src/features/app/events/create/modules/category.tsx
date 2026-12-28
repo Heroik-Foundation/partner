@@ -50,6 +50,7 @@ export const EventCategory = (props: EventCategoryProps) => {
   return (
     <div className="w-full border-b overflow-hidden mb-1">
       <motion.button
+        type="button"
         className={cn(
           "w-full flex items-center justify-between py-5 px-1 transition-colors duration-200",
           formState.category.id === _id &&

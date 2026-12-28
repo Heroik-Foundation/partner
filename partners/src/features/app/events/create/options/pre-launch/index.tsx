@@ -1,7 +1,7 @@
 import { useEventFormStore, HeadlinerState } from "@/features/app/global/hooks/logic";
 import { convertDateTimeInputToISOString, formatISODate } from "@/helpers/time";
 import { decimalFormatter } from "@/helpers/text";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useEffect, useMemo, useCallback, useState } from "react";
 import { Publish } from "./modules/publish";
 import { useAutoSaveEventDraft } from "../../hooks/drafts";
@@ -30,12 +30,14 @@ import { cn } from "@/lib/utils";
 import { MarkdownPreview } from "@/modules/ui/markdown-preview";
 
 export const PreLaunch = () => {
-    const { status: autoSaveStatus } = useAutoSaveEventDraft();
     const { selectedCurrency } = useCurrencyStore();
     const { formState, updateForm } = useEventFormStore();
+    const { status: autoSaveStatus } = useAutoSaveEventDraft();
     const [expandedMap, setExpandedMap] = useState<Record<number, boolean>>({});
 
     const navigate = useNavigate();
+    const search = useSearch({ strict: false }) as { draftId?: string };
+    const draftId = search?.draftId;
 
     // State for viewing/editing a headliner in the modal
     const [selectedHeadlinerIndex, setSelectedHeadlinerIndex] = useState<number | null>(
@@ -124,9 +126,13 @@ export const PreLaunch = () => {
         }
     }, [formState, navigate]);
 
+    const hasValidatedRef = useState(() => ({ done: false }))[0];
+
     useEffect(() => {
+        if (hasValidatedRef.done) return;
+        hasValidatedRef.done = true;
         validatePreLaunchProps();
-    }, [validatePreLaunchProps]);
+    }, [validatePreLaunchProps, hasValidatedRef]);
 
     const handleSaveHeadliner = (index: number, updated: HeadlinerState) => {
         const list = [...(formState.headliners || [])];
@@ -175,12 +181,18 @@ export const PreLaunch = () => {
                             type="button"
                             onClick={() => {
                                 if (formState.eventType === "waitlist") {
-                                    navigate({ to: "/app/events/create" });
+                                    navigate({
+                                        to: "/app/events/create",
+                                        ...(draftId ? { search: { draftId } as any } : {}),
+                                    });
                                     return;
                                 }
                                 navigate({
                                     to: "/app/events/create/options",
-                                    search: { step: 99 },
+                                    search: {
+                                        step: 99,
+                                        ...(draftId ? { draftId } : {}),
+                                    } as any,
                                 });
                             }}
                             className="w-9 h-9 rounded-xl bg-white text-primary shadow-md flex items-center justify-center hover:bg-white/95 active:scale-95 transition-all cursor-pointer"
@@ -191,6 +203,7 @@ export const PreLaunch = () => {
 
                         <Link
                             to="/app/events/create"
+                            {...(draftId ? { search: { draftId } as any } : {})}
                             className="h-9 px-3.5 rounded-xl bg-white text-primary font-extrabold text-xs sm:text-sm shadow-md inline-flex items-center gap-1.5 hover:bg-white/95 active:scale-95 transition-all"
                             title="Edit event details"
                         >

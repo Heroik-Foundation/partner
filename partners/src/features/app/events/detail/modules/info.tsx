@@ -26,10 +26,11 @@ type InfoProps = {
   startDate: string;
   organizations?: string[];
   currency: CurrencyCode;
+  isWaitlist?: boolean;
 };
 
 export default function Info(props: InfoProps) {
-  const { id, description, organizations = [], currency } = props;
+  const { id, description, organizations = [], currency, isWaitlist = false } = props;
   const { canEditEvent } = usePermissions();
   const [isCharityModalOpen, setIsCharityModalOpen] = useState(false);
   const [newPartnerName, setNewPartnerName] = useState("");
@@ -111,7 +112,7 @@ export default function Info(props: InfoProps) {
       </div>
 
       {/* Charity Partners */}
-      {(isFundraiser || canEditEvent) && (
+      {!isWaitlist && (isFundraiser || canEditEvent) && (
         <div className="flex flex-col items-center gap-3 pt-1">
           <h5 className="text-xs px-3.5 py-1 rounded-lg bg-primary/15 text-primary font-extrabold inline-flex w-fit">
             Charity Partner (s)
