@@ -7,6 +7,7 @@ import { Event } from "@/features/app/global/types";
 import { safeExtractDate, safeGetTimeFromISO } from "../../edit/helpers/time";
 import { getSafeCoordinate } from "../../edit/helpers/location";
 import { useCurrencyStore } from "@/stores/currency";
+import { useMapStore } from "@/stores/maps";
 import { ActionDrawer } from "@/modules/units/page/action";
 import { useEventTerminationByIDMutation } from "../hooks/mutation";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -28,6 +29,7 @@ export const Manage = ({
     });
 
   const { setSelectedCurrency, getSymbolByValue } = useCurrencyStore();
+  const { resetStore } = useMapStore();
   const { setFormState } = useEventFormStore();
   const navigate = useNavigate();
   const dateState = getDateStatePrecise(
@@ -55,11 +57,16 @@ export const Manage = ({
       });
     }
 
+    const isWaitlist =
+      event.eventStatus === "waitlist" ||
+      event.isWaitlist ||
+      event.eventType === "waitlist";
     const isHybrid = Boolean(event.meetingLink && event.address);
     const isOnlineEvent = Boolean(event.meetingLink && !event.address);
-    const eventType =
-      event.eventType ||
-      (isHybrid ? "hybrid" : isOnlineEvent ? "online" : "in-person");
+    const eventType = isWaitlist
+      ? "waitlist"
+      : event.eventType ||
+        (isHybrid ? "hybrid" : isOnlineEvent ? "online" : "in-person");
 
     const locationDetails: any = {
       ...(event.meetingLink ? { meetingLink: event.meetingLink } : {}),
@@ -72,51 +79,103 @@ export const Manage = ({
         : {}),
     };
 
+    const resolvedSubCategory = event.subCategory || event.subcategory;
+    const recipientCharities = (event.fundRaiser?.recipientCharities || []).filter(
+      (c): c is string => typeof c === "string" && c.trim().length > 0,
+    );
+    const mappedHeadliners = Array.isArray(event.headliners)
+      ? event.headliners.map((h) => ({
+          name: h.name,
+          description: h.description,
+          image: h.image || h.photo,
+        }))
+      : undefined;
+    const mappedProducts = Array.isArray(event.products)
+      ? event.products.map((p) => ({
+          title: p.title,
+          price: Math.abs(Number(p.price || 0)) / 100,
+          description: p.description,
+          image: p.image || p.photo,
+        }))
+      : undefined;
+
+    resetStore();
+
     setFormState({
-      name: event.name,
+      name: event.name || "",
       ...locationDetails,
       eventType: eventType as any,
       isOnlineEvent,
-      ...(event.category && {
-        category: {
-          id: event.category._id,
-          image: event.category.image,
-          name: event.category.name,
+      isRefundable: Boolean(event.isRefundable),
+      category: event.category
+        ? {
+            id: event.category._id,
+            image: event.category.image,
+            name: event.category.name,
+          }
+        : { id: "", image: "", name: "" },
+      ...(resolvedSubCategory && {
+        subCategory: {
+          id: resolvedSubCategory._id,
+          image: resolvedSubCategory.image,
+          name: resolvedSubCategory.name,
         },
       }),
-      absorbFees: event.absorbFees,
-      description: event.description,
+      absorbFees: Boolean(event.absorbFees),
+      description: event.description || "",
       endDate,
       startDate,
       startTime,
       endTime,
       photo: event.photo,
-      eventId: event._id,
-      privacy: event.privacy,
-      currentTicketIndex: 1,
+      eventId: "",
+      privacy: event.privacy || "public",
+      currentTicketIndex: 0,
       ...(Array.isArray(event.ticketing) && {
-        ticketing: event.ticketing.map((ticket) => ({
-          ...ticket,
-          ticketPrice: Math.abs(Number((ticket.ticketPrice || 0) / 100)),
-          salesStartDate: safeExtractDate(ticket.salesStartDate),
-          salesEndDate: safeExtractDate(ticket.salesEndDate),
-        })),
+        ticketing: event.ticketing.map((ticket) => {
+          const price = Math.abs(Number((ticket.ticketPrice || 0) / 100));
+          const limit = Number(ticket.signUpLimit || 0);
+          return {
+            ticketType: ticket.ticketType,
+            ticketPrice: price,
+            priceType: price > 0 ? ("paid" as const) : ("free" as const),
+            signUpLimit: limit,
+            quantityType: limit === 0 ? ("unlimited" as const) : ("limited" as const),
+            salesStartDate: safeExtractDate(ticket.salesStartDate),
+            salesEndDate: safeExtractDate(ticket.salesEndDate),
+            ticketDetails: ticket.ticketDetails,
+          };
+        }),
       }),
-      ...(event.eventPledge &&
-        event.eventPledge.organizations &&
-        event.eventPledge.minimumPledge && {
+      ...(recipientCharities.length > 0 && {
         fundRaiser: {
-          fundRaisingGoal: Math.abs(
-            Number(event.eventPledge.minimumPledge / 100),
-          ),
-          organizations: event.eventPledge.organizations.map(
-            (organization) => ({
-              name: organization.name,
-              id: organization._id,
-            }),
-          ),
+          recipientCharities,
         },
       }),
+      ...(mappedHeadliners &&
+        mappedHeadliners.length > 0 && {
+          headliners: mappedHeadliners,
+        }),
+      ...(mappedProducts &&
+        mappedProducts.length > 0 && {
+          products: mappedProducts,
+        }),
+      ...(event.foodMenu && {
+        foodMenu: event.foodMenu,
+      }),
+      ...(Array.isArray(event.promoCodes) &&
+        event.promoCodes.length > 0 && {
+          promoCodes: event.promoCodes.map((p) => ({
+            code: p.code,
+            discount: p.discount,
+          })),
+        }),
+      optionsSelection: {
+        donation: recipientCharities.length > 0,
+        foodMenu: Boolean(event.foodMenu?.enabled),
+        product: Boolean(mappedProducts && mappedProducts.length > 0),
+        headliner: Boolean(mappedHeadliners && mappedHeadliners.length > 0),
+      },
       ...(event.recurrence && {
         recurrence: event.recurrence as any,
       }),
@@ -124,6 +183,7 @@ export const Manage = ({
 
     navigate({
       to: "/app/events/create",
+      search: { duplicate: "1" } as any,
     });
   };
 
