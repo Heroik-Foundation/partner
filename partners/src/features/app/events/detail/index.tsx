@@ -96,9 +96,6 @@ const EventDetail = () => {
     }
   }
 
-  console.log(event);
-
-
   const organizations = Array.isArray(event.fundRaiser?.recipientCharities)
     ? event.fundRaiser?.recipientCharities
     : [];
@@ -154,9 +151,13 @@ const EventDetail = () => {
     toast.success("Headliner removed successfully");
   };
 
+  console.log(event);
+
+
   return (
     <div className="min-h-screen pb-14 bg-zinc-50/40">
       <Highlight
+        slug={event.slug}
         eventId={event._id || id}
         backRoute={backRoute}
         description={event.description}

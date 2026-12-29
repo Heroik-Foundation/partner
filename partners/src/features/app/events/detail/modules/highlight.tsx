@@ -5,7 +5,6 @@ import {
   Calendar,
   ChevronLeft,
   Clock,
-  Globe,
   MapPin,
   QrCode,
   Share2,
@@ -26,6 +25,7 @@ type HighlightProps = {
   backRoute: string;
   eventId: string;
   description?: string;
+  slug?: string;
 } & Omit<EventProps, "price" | "nodeRef" | "id">;
 
 export const Highlight = (props: HighlightProps) => {
@@ -37,8 +37,8 @@ export const Highlight = (props: HighlightProps) => {
     members,
     availableTickets,
     backRoute,
-    eventId,
     description,
+    slug
   } = props;
   const { date: relativeDate, time: relativeTime } = formatISODate(date || "");
   const imageURL = !thumbnail ? "/image/input-preview.jpg" : thumbnail;
@@ -79,7 +79,7 @@ export const Highlight = (props: HighlightProps) => {
               dialogTitle="Share this event"
               title={title}
               description={description}
-              url={`https://events.hiroek.io/event/${eventId}`}
+              url={`${slug}.event.hiroek.io`}
               trigger={
                 <Button
                   type="button"
@@ -101,65 +101,70 @@ export const Highlight = (props: HighlightProps) => {
           {title}
         </h1>
 
-        {props.location && props.meetingLink ? (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-primary">
-              <MapPin
-                size={16}
-                className="fill-primary stroke-white shrink-0"
-              />
-              <span className="leading-snug mt-[1px]">{props.location}</span>
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-primary">
-                <Globe size={16} className="stroke-primary shrink-0" />
-                <span>Online</span>
-              </div>
-              <ActionDialog
-                title="Meeting Details"
-                description={`${props.meetingLink}`}
-                trigger={
-                  <Button size="sm" variant="accent" className="w-fit shrink-0">
-                    <Video size={14} /> View Details
-                  </Button>
-                }
-                callback={{
-                  fn: () => {
-                    const safeUrl = extractMeetingLink(props.meetingLink || "");
-                    window.open(safeUrl, "_blank", "noopener,noreferrer");
-                  },
-                  title: "Open Link",
-                }}
-              />
-            </div>
-          </div>
-        ) : (
-          <div
-            className={cn(
-              props.meetingLink && "flex items-center justify-between gap-2",
-            )}
-          >
-            <div className="flex items-start gap-2 text-xs sm:text-sm font-semibold text-primary">
-              <MapPin
-                size={16}
-                className="fill-primary stroke-white shrink-0 mt-0.5"
-              />
-              <span className="leading-snug">
-                {props.meetingLink
-                  ? "Online"
-                  : props.location
-                    ? props.location
-                    : "Location TBD"}
+        <div className="space-y-2.5 pt-1">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold tracking-wider uppercase text-zinc-400">
+              LOCATION
+            </span>
+            {(props.location || props.meetingLink) && (
+              <span className="px-3 py-1 rounded-full bg-primary text-white text-[11px] font-bold">
+                {props.location && props.meetingLink
+                  ? "Hybrid Event"
+                  : props.meetingLink
+                    ? "Online Event"
+                    : "In-Person Event"}
               </span>
-            </div>
+            )}
+          </div>
 
-            {props.meetingLink && (
+          {props.location && (
+            <div className="rounded-xl border border-zinc-200/90 bg-white p-3.5 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <MapPin size={18} />
+              </div>
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-xs text-zinc-500 font-medium leading-tight">
+                  In person
+                </p>
+                <p className="text-sm font-extrabold text-primary leading-snug break-words">
+                  {props.location}
+                </p>
+                <p className="text-xs text-zinc-500 font-medium leading-tight">
+                  Venue and address
+                </p>
+              </div>
+            </div>
+          )}
+
+          {props.meetingLink && (
+            <div className="rounded-xl border border-zinc-200/90 bg-white p-3.5 space-y-3">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <Video size={18} />
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <p className="text-xs text-zinc-500 font-medium leading-tight">
+                    Online
+                  </p>
+                  <p className="text-sm font-extrabold text-primary leading-snug">
+                    Join from anywhere
+                  </p>
+                  <p className="text-xs text-zinc-500 font-medium leading-tight">
+                    Meeting link for guests
+                  </p>
+                </div>
+              </div>
+
               <ActionDialog
                 title="Meeting Details"
                 description={`${props.meetingLink}`}
                 trigger={
-                  <Button size="sm" variant="accent" className="w-fit shrink-0">
-                    <Video size={14} /> View Details
+                  <Button
+                    type="button"
+                    variant="accent"
+                    className="w-full h-11 rounded-xl font-bold text-sm flex items-center justify-center gap-2"
+                  >
+                    <Video size={16} /> View Details
                   </Button>
                 }
                 callback={{
@@ -170,9 +175,20 @@ export const Highlight = (props: HighlightProps) => {
                   title: "Open Link",
                 }}
               />
-            )}
-          </div>
-        )}
+            </div>
+          )}
+
+          {!props.location && !props.meetingLink && (
+            <div className="rounded-xl border border-zinc-200/90 bg-white p-3.5 flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                <MapPin size={18} />
+              </div>
+              <p className="text-sm font-extrabold text-primary leading-snug">
+                Location TBD
+              </p>
+            </div>
+          )}
+        </div>
 
         <div className="flex items-center justify-between gap-3 text-xs sm:text-sm font-semibold text-primary">
           <div className="flex items-center gap-1.5">

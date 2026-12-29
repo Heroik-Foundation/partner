@@ -79,6 +79,7 @@ export type Event = {
   __v: number;
   _id: string;
 
+  slug: string;
   // Core fields
   photo?: string;
   admin: {
