@@ -33,12 +33,12 @@ const Login = () => {
         }
       }}
     >
-      <div className="flex flex-col items-center justify-center text-center lg:items-start lg:text-left">
-        <img
+      <div className="flex flex-col items-center justify-center text-center lg:items-start lg:pt-0 pt-16 lg:text-left">
+        {/* <img
           src="/logo/logo-purple.svg"
           alt=""
           className="size-11 lg:hidden"
-        />
+        /> */}
         <div className="space-y-1.5 lg:space-y-2">
           <h1 className="text-primary font-bold text-3xl lg:text-2xl">
             Hiroek
