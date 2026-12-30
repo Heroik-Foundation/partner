@@ -66,16 +66,16 @@ export const Manage = ({
     const eventType = isWaitlist
       ? "waitlist"
       : event.eventType ||
-        (isHybrid ? "hybrid" : isOnlineEvent ? "online" : "in-person");
+      (isHybrid ? "hybrid" : isOnlineEvent ? "online" : "in-person");
 
     const locationDetails: any = {
       ...(event.meetingLink ? { meetingLink: event.meetingLink } : {}),
       ...(event.address
         ? {
-            address: event.address,
-            longitude,
-            latitude,
-          }
+          address: event.address,
+          longitude,
+          latitude,
+        }
         : {}),
     };
 
@@ -85,18 +85,18 @@ export const Manage = ({
     );
     const mappedHeadliners = Array.isArray(event.headliners)
       ? event.headliners.map((h) => ({
-          name: h.name,
-          description: h.description,
-          image: h.image || h.photo,
-        }))
+        name: h.name,
+        description: h.description,
+        image: h.image || h.photo,
+      }))
       : undefined;
     const mappedProducts = Array.isArray(event.products)
       ? event.products.map((p) => ({
-          title: p.title,
-          price: Math.abs(Number(p.price || 0)) / 100,
-          description: p.description,
-          image: p.image || p.photo,
-        }))
+        title: p.title,
+        price: Math.abs(Number(p.price || 0)) / 100,
+        description: p.description,
+        image: p.image || p.photo,
+      }))
       : undefined;
 
     resetStore();
@@ -109,10 +109,10 @@ export const Manage = ({
       isRefundable: Boolean(event.isRefundable),
       category: event.category
         ? {
-            id: event.category._id,
-            image: event.category.image,
-            name: event.category.name,
-          }
+          id: event.category._id,
+          image: event.category.image,
+          name: event.category.name,
+        }
         : { id: "", image: "", name: "" },
       ...(resolvedSubCategory && {
         subCategory: {
@@ -154,22 +154,22 @@ export const Manage = ({
       }),
       ...(mappedHeadliners &&
         mappedHeadliners.length > 0 && {
-          headliners: mappedHeadliners,
-        }),
+        headliners: mappedHeadliners,
+      }),
       ...(mappedProducts &&
         mappedProducts.length > 0 && {
-          products: mappedProducts,
-        }),
+        products: mappedProducts,
+      }),
       ...(event.foodMenu && {
         foodMenu: event.foodMenu,
       }),
       ...(Array.isArray(event.promoCodes) &&
         event.promoCodes.length > 0 && {
-          promoCodes: event.promoCodes.map((p) => ({
-            code: p.code,
-            discount: p.discount,
-          })),
-        }),
+        promoCodes: event.promoCodes.map((p) => ({
+          code: p.code,
+          discount: p.discount,
+        })),
+      }),
       optionsSelection: {
         donation: recipientCharities.length > 0,
         foodMenu: Boolean(event.foodMenu?.enabled),
@@ -218,7 +218,7 @@ export const Manage = ({
               className="w-full py-3 rounded-2xl bg-[#D94646] hover:bg-[#c53b3b] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm"
             >
               <Trash2 size={17} />
-              <span>Delete Event</span>
+              <span>Cancel Event</span>
             </Button>
           }
           callback={{
