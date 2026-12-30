@@ -151,9 +151,6 @@ const EventDetail = () => {
     toast.success("Headliner removed successfully");
   };
 
-  console.log(event);
-
-
   return (
     <div className="min-h-screen pb-14 bg-zinc-50/40">
       <Highlight

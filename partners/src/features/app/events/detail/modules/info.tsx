@@ -143,7 +143,7 @@ export default function Info(props: InfoProps) {
       )}
 
       <Dialog open={isCharityModalOpen} onOpenChange={setIsCharityModalOpen}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-md bg-white">
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-md bg-white top-4 translate-y-0 max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-lg font-extrabold text-primary">
               Add Charity Partner
