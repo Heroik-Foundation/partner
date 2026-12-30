@@ -8,7 +8,7 @@ import bg2Img from "@/assets/images/auth.jpeg";
 import bg3Img from "@/assets/images/auth-2.jpg";
 
 const Onboarding = () => {
-    
+
     const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
     const images = [bgImg, bg2Img, bg3Img];
@@ -30,11 +30,10 @@ const Onboarding = () => {
                     <img
                         key={index}
                         src={img}
-                        className={`absolute top-0 left-0 w-full h-full bg-cover object-cover ${index === 1 ? " object-left " : "object-top"}  transition-opacity duration-500 ease-in-out ${
-                            index === currentImageIndex
-                                ? "opacity-100"
-                                : "opacity-0"
-                        }`}
+                        className={`absolute top-0 left-0 w-full h-full bg-cover object-cover ${index === 1 ? " object-left " : "object-top"}  transition-opacity duration-500 ease-in-out ${index === currentImageIndex
+                            ? "opacity-100"
+                            : "opacity-0"
+                            }`}
                         alt={`Onboarding slide ${index + 1}`}
                     />
                 ))}
@@ -45,11 +44,10 @@ const Onboarding = () => {
                         <button
                             key={index}
                             onClick={() => setCurrentImageIndex(index)}
-                            className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                                index === currentImageIndex
-                                    ? "bg-white w-4"
-                                    : "bg-white/50"
-                            }`}
+                            className={`w-2 h-2 rounded-full transition-all duration-300 ${index === currentImageIndex
+                                ? "bg-white w-4"
+                                : "bg-white/50"
+                                }`}
                             aria-label={`Go to slide ${index + 1}`}
                         />
                     ))}
@@ -57,22 +55,18 @@ const Onboarding = () => {
             </div>
             <div className=" w-full flex flex-col lg:h-auto h-[50vh] gap-6 justify-center items-center  ">
                 <div className="flex flex-col items-center justify-center text-center xs:pt-0 px-4">
-                    <img
+                    {/* <img
                         src="/logo/logo-purple.svg"
                         alt=""
                         className="size-11 lg:size-24"
-                    />
-                    <div className="space-y-2.5">
-                        <h1 className="text-primary font-bold text-3xl">
+                    /> */}
+                    <div className="space-y-1">
+                        <h1 className="text-primary font-black text-3xl">
                             Hiroek
                         </h1>
-
-                        <p className="text font-semibold text-primary">
-                            Event Creator Platform <br />
-                            Built for{" "}
-                            <span className="text-accent">Creators</span>.
-                            Designed For{" "}
-                            <span className="text-accent">Growth</span>.
+                        <p className=" font-semibold text-primary mt-2 " >Event CRM Platform</p>
+                        <p className="text-sm font-medium text-primary">
+                            Run events. Own your audience. Drive repeat growth.
                         </p>
                     </div>
                 </div>

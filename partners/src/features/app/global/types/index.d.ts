@@ -213,6 +213,7 @@ export type User = {
   isVerified: boolean;
   logo: string;
   name: string;
+  slug?: string;
   telephone: string;
   updatedAt: string;
   userId: string;

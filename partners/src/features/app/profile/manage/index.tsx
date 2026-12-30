@@ -24,7 +24,7 @@ import { useEffect, useState } from "react";
 import { useAddSessionMutation } from "./hooks";
 import { Header } from "../../global/header";
 import { truncateText } from "@/helpers/text";
-import { ChevronUpCircle, PlusCircle, Trash2 } from "lucide-react";
+import { ChevronUpCircle, PlusCircle, Share2, Trash2 } from "lucide-react";
 import { FormPassword } from "@/features/auth/global/form";
 
 import { motion, PanInfo } from "motion/react";
@@ -33,6 +33,8 @@ import { cn } from "@/lib/utils";
 import { useQueryClient } from "@tanstack/react-query";
 import { usePermissions } from "@/hooks/use-permissions";
 import { RoleBadge } from "@/modules/units/badge/role-badge";
+import { useUserPropertiesQuery } from "../../global/hooks/query";
+import { ShareDialog } from "@/modules/units/page/share";
 
 interface SwipeableSessionItemProps {
   session: {
@@ -154,6 +156,12 @@ export function ManageProfiles() {
     canUpdateUserInfo,
     canManagePassword,
   } = usePermissions();
+  const { data: user } = useUserPropertiesQuery();
+  const profileShareUrl = user?.slug
+    ? `https://${user.slug}.host.hiroek.io`
+    : user?._id
+      ? `https://events.hiroek.io/user/${user._id}`
+      : "";
 
   const [dialogOpen, setDialogOpen] = useState<boolean>(false);
   const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
@@ -250,6 +258,31 @@ export function ManageProfiles() {
           title: "",
           position: "inline",
         }}
+        {...(profileShareUrl
+          ? {
+            addOns: {
+              content: (
+                <ShareDialog
+                  dialogTitle="Share this profile"
+                  title={user?.name || displayName || activeSession?.name}
+                  description={user?.bio}
+                  url={profileShareUrl}
+                  trigger={
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="outline"
+                      className="rounded-xl"
+                      title="Share profile"
+                    >
+                      <Share2 size={16} />
+                    </Button>
+                  }
+                />
+              ),
+            },
+          }
+          : {})}
       />
 
       <div className="flex flex-col items-center space-y-2.5 text-center">
@@ -296,28 +329,28 @@ export function ManageProfiles() {
         {otherSessions.length > 0 && (
           <ul className="">
             {otherSessions.map((session) => (
-                <motion.li
-                  className="border-y border-white first:border-b-0 last:border-y-0"
-                  key={session.email}
-                  layout
-                  initial={{ opacity: 0, y: -20 }}
-                  animate={{
-                    opacity: isDeleting === session.email ? 0 : 1,
-                    scale: isDeleting === session.email ? 0.9 : 1,
-                  }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{
-                    opacity: { duration: 0.3 },
-                    scale: { duration: 0.2 },
-                  }}
-                >
-                  <SwipeableSessionItem
-                    session={session}
-                    onSwitch={handleSwitchAccount}
-                    onRemove={handleRemoveAccount}
-                  />
-                </motion.li>
-              ))}
+              <motion.li
+                className="border-y border-white first:border-b-0 last:border-y-0"
+                key={session.email}
+                layout
+                initial={{ opacity: 0, y: -20 }}
+                animate={{
+                  opacity: isDeleting === session.email ? 0 : 1,
+                  scale: isDeleting === session.email ? 0.9 : 1,
+                }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{
+                  opacity: { duration: 0.3 },
+                  scale: { duration: 0.2 },
+                }}
+              >
+                <SwipeableSessionItem
+                  session={session}
+                  onSwitch={handleSwitchAccount}
+                  onRemove={handleRemoveAccount}
+                />
+              </motion.li>
+            ))}
           </ul>
         )}
 

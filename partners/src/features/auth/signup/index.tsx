@@ -40,12 +40,12 @@ const SignUp = () => {
         }
       }}
     >
-      <div className="flex flex-col items-center justify-center text-center">
-        <img
+      <div className="flex flex-col items-center justify-center  lg:pt-0 pt-16 text-center">
+        {/* <img
           src="/logo/logo-purple.svg"
           alt=""
           className="size-11 lg:hidden"
-        />
+        /> */}
         <div className="space-y-1.5 lg:space-y-2">
           <h1 className="text-primary font-bold text-3xl lg:text-2xl">
             Hiroek

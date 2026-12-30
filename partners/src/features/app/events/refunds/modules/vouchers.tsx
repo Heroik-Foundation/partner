@@ -2,7 +2,7 @@ import { useIntersectionObserver } from "@/hooks/observer";
 import { EventVoucher, useEventVouchersListQuery } from "../hooks/query";
 import { useParams } from "@tanstack/react-router";
 import { ItemNotFound } from "@/modules/units/card/not-found";
-import { getReadableTime, isPastDate } from "@/helpers/time";
+import { formatISODate, isPastDate } from "@/helpers/time";
 import { formatCurrency } from "@/helpers/text";
 import { CurrencyCode } from "@/stores/currency";
 
@@ -24,7 +24,11 @@ export const Vouchers = () => {
     <div className="space-y-5">
       {rows.map((voucher, index) => {
         const { user, expiryDate, code, event, amount, amountLeft } = voucher;
-        const isPast = isPastDate(expiryDate);
+        const hasValidExpiry = Boolean(expiryDate && !isNaN(Date.parse(expiryDate)));
+        const isPast = hasValidExpiry ? isPastDate(expiryDate) : false;
+        const { date: formattedExpiryDate } = hasValidExpiry
+          ? formatISODate(expiryDate)
+          : { date: "" };
         return (
           <div className="flex items-center justify-between" key={index}>
             <div className="flex items-center space-x-2">
@@ -40,8 +44,14 @@ export const Vouchers = () => {
                 <p className="text-primary/50 font-bold text-xs">
                   <span>Code: {code}</span>
                 </p>
-                <p className="text-xs font-bold text-primary/50">
-                  Expire{isPast ? "d" : "s"} {getReadableTime(expiryDate)}
+                <p
+                  className={`text-xs font-bold ${
+                    isPast ? "text-rose-500" : "text-primary/50"
+                  }`}
+                >
+                  {formattedExpiryDate
+                    ? `${isPast ? "Expired" : "Expires"} on ${formattedExpiryDate}`
+                    : "No expiry date"}
                 </p>
               </div>
             </div>
